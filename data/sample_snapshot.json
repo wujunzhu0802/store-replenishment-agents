@@ -1,0 +1,28 @@
+{
+  "snapshot_at": "2026-12-24T09:00:00+08:00",
+  "target_store": "SH-A01",
+  "sku_list": ["SKU-1001", "SKU-1002"],
+  "sales_7d": {
+    "SH-A01": {
+      "SKU-1001": [12, 15, 14, 18, 20, 25, 22],
+      "SKU-1002": [4, 3, 5, 4, 2, 3, 4]
+    }
+  },
+  "promotion_dates": ["2026-12-20"],
+  "onhand_stock": {
+    "SH-A01": {"SKU-1001": {"shelf": 8, "backroom": 12}, "SKU-1002": {"shelf": 30, "backroom": 45}}
+  },
+  "inbound_transit": {
+    "SH-A01": {"SKU-1001": [{"qty": 20, "eta": "2026-12-26", "status": "on_time"}], "SKU-1002": []}
+  },
+  "neighbor_stock": {
+    "SH-A02": {"SKU-1001": {"transferable": 15}, "SKU-1002": {"transferable": 0}},
+    "SH-A03": {"SKU-1001": {"transferable": 6}, "SKU-1002": {"transferable": 10}}
+  },
+  "rules": {
+    "safety_days": 3,
+    "target_days": 7,
+    "transferable_only": true,
+    "human_approval_required": true
+  }
+}
