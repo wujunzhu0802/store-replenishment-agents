@@ -3,456 +3,861 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>门店补货与库存调拨 · 多智能体 MVP 演示站</title>
+<title>门店补货与库存调拨工作台</title>
 <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
 <style>
-:root{--bg:#f6f8fb;--surface:#ffffff;--ink:#162033;--muted:#5b6b82;--line:#e3e9f2;--brand:#2563eb;--brand-soft:#eaf1ff;--ok:#0f9d58;--ok-soft:#e7f7ee;--warn:#d97706;--warn-soft:#fff4e5;--bad:#dc2626;--bad-soft:#fdeaea;--shadow:0 8px 28px rgba(22,32,51,.06);--radius:14px}
+:root{
+  --bg:#f4f6fa;--surface:#fff;--ink:#162033;--muted:#64748b;--line:#e2e8f0;--line2:#cbd5e1;
+  --brand:#2563eb;--brand-dark:#1d4ed8;--brand-soft:#eaf1ff;--ok:#0f9d58;--ok-soft:#e7f7ee;
+  --warn:#d97706;--warn-soft:#fff4e5;--bad:#dc2626;--bad-soft:#fdeaea;
+  --shadow:0 4px 18px rgba(15,23,42,.05);--radius:12px;
+}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
 a{color:var(--brand);text-decoration:none}
-.topbar{background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
-.topbar-in{max-width:1240px;margin:auto;padding:16px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
-.brand{display:flex;align-items:center;gap:12px}
-.logo{width:40px;height:40px;border-radius:11px;background:linear-gradient(135deg,#2563eb,#60a5fa);color:#fff;display:grid;place-items:center;font-weight:800;font-size:17px;letter-spacing:-.5px}
-.brand h1{font-size:18px;margin:0;letter-spacing:-.2px}
-.brand p{margin:2px 0 0;color:var(--muted);font-size:12px}
-.pills{display:flex;gap:6px;flex-wrap:wrap}
-.pill{font-size:11px;padding:4px 9px;border-radius:999px;background:var(--brand-soft);color:var(--brand);font-weight:600}
-.pill.g{background:var(--ok-soft);color:var(--ok)}
-.tabs{max-width:1240px;margin:auto;padding:0 24px;display:flex;gap:4px;overflow-x:auto}
-.tab{border:0;background:transparent;padding:12px 15px;cursor:pointer;color:var(--muted);font-weight:600;font-size:14px;white-space:nowrap;border-bottom:2px solid transparent}
+button,input,select,textarea{font:inherit}
+.topbar{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:30}
+.topbar-in{max-width:1480px;margin:auto;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:11px}
+.logo{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#1d4ed8,#60a5fa);color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px;letter-spacing:-.5px}
+.brand h1{font-size:17px;margin:0;letter-spacing:-.2px}
+.brand p{margin:1px 0 0;color:var(--muted);font-size:11.5px}
+.top-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.chip-stat{font-size:12px;color:var(--muted);background:#f1f5f9;border:1px solid var(--line);padding:4px 10px;border-radius:999px}
+.chip-stat b{color:var(--ink)}
+.chip-stat.alert{background:var(--warn-soft);color:#92400e;border-color:#f6d8a8}
+.chip-stat.alert b{color:#92400e}
+.tabs{max-width:1480px;margin:auto;padding:0 24px;display:flex;gap:2px;overflow-x:auto}
+.tab{border:0;background:transparent;padding:11px 16px;cursor:pointer;color:var(--muted);font-weight:600;font-size:13.5px;white-space:nowrap;border-bottom:2px solid transparent}
 .tab:hover{color:var(--brand)}
 .tab.active{color:var(--brand);border-bottom-color:var(--brand)}
-main{max-width:1240px;margin:24px auto 60px;padding:0 24px}
-section{display:none}
-section.active{display:block}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px}
-.card+.card{margin-top:16px}
-h2{margin:0 0 14px;font-size:19px;letter-spacing:-.3px}
-h3{margin:0 0 10px;font-size:15px}
-h4{margin:0 0 6px;font-size:13px;color:var(--muted)}
-p{margin:0 0 10px}
+main{max-width:1480px;margin:18px auto 60px;padding:0 24px}
+section{display:none}section.active{display:block}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 20px}
+.card+.card{margin-top:14px}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.card-head h2,.card-head h3{margin:0}
+h2{font-size:17px;letter-spacing:-.2px}
+h3{font-size:14.5px}
+h4{font-size:12.5px;color:var(--muted);margin:0 0 6px;font-weight:700}
+p{margin:0 0 8px}
 .muted{color:var(--muted)}
-.hero{background:linear-gradient(125deg,#152544 0%,#1d3b73 60%,#2563eb 100%);color:#fff;border-radius:18px;padding:30px 32px;box-shadow:var(--shadow)}
-.hero .eyebrow{font-size:12px;letter-spacing:1.2px;text-transform:uppercase;color:#a8c6ff;font-weight:700}
-.hero h2{color:#fff;font-size:25px;margin:8px 0 12px}
-.hero .one{font-size:16px;color:#e6efff;max-width:880px}
-.hero .meta{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
-.hero .meta span{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);padding:5px 11px;border-radius:999px;font-size:12px}
-.grid{display:grid;gap:16px}
-.g4{grid-template-columns:repeat(4,1fr)}
-.g3{grid-template-columns:repeat(3,1fr)}
-.g2{grid-template-columns:repeat(2,1fr)}
-@media(max-width:900px){.g4,.g3,.g2{grid-template-columns:1fr}}
-.stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px}
-.stat .n{font-size:26px;font-weight:800;color:var(--brand);line-height:1.2}
-.stat .l{font-size:12px;color:var(--muted);margin-top:3px}
-.badge{display:inline-block;font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px;background:var(--brand-soft);color:var(--brand)}
+.small{font-size:12px}
+.steps{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:16px;font-size:12px;color:var(--muted)}
+.step{display:flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 11px}
+.step b{width:18px;height:18px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font-size:11px}
+.step.done b{background:var(--ok)}
+.workspace{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:16px;align-items:start}
+@media(max-width:1080px){.workspace{grid-template-columns:1fr}}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media(max-width:760px){.grid2,.grid3,.grid4{grid-template-columns:1fr}}
+.field{margin-bottom:10px}
+.field label{display:block;font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:4px}
+input[type=text],input[type=number],input[type=date],input[type=datetime-local],select,textarea{
+  width:100%;border:1px solid var(--line2);border-radius:8px;padding:7px 10px;background:#fff;color:var(--ink);outline:none;min-height:34px}
+input:focus,select:focus,textarea:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+textarea{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;min-height:200px;resize:vertical}
+.check-inline{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink);cursor:pointer;white-space:nowrap}
+.check-inline input{width:15px;height:15px;accent-color:var(--brand);margin:0}
+.btn{border:1px solid transparent;background:var(--brand);color:#fff;padding:8px 15px;border-radius:8px;cursor:pointer;font-weight:700;font-size:13px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;min-height:35px}
+.btn:hover{background:var(--brand-dark)}
+.btn.sec{background:#eef3fb;color:var(--brand);border-color:#d8e4fa}
+.btn.sec:hover{background:#e2ecfa}
+.btn.ghost{background:#fff;color:var(--muted);border-color:var(--line2)}
+.btn.ghost:hover{color:var(--ink);background:#f8fafc}
+.btn.ok{background:var(--ok)}.btn.ok:hover{background:#0c8549}
+.btn.danger{background:#fff;color:var(--bad);border-color:#f3c3c3}
+.btn.danger:hover{background:var(--bad-soft)}
+.btn.sm{padding:5px 10px;min-height:29px;font-size:12px;border-radius:7px}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.spacer{flex:1}
+.badge{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:6px;background:var(--brand-soft);color:var(--brand);white-space:nowrap}
 .badge.ok{background:var(--ok-soft);color:var(--ok)}
 .badge.warn{background:var(--warn-soft);color:var(--warn)}
 .badge.bad{background:var(--bad-soft);color:var(--bad)}
-.badge.grey{background:#eef1f6;color:var(--muted)}
-.btn{border:0;background:var(--brand);color:#fff;padding:10px 18px;border-radius:9px;cursor:pointer;font-weight:700;font-size:14px;box-shadow:0 4px 12px rgba(37,99,235,.22)}
-.btn:hover{background:#1d4ed8}
-.btn.sec{background:#eef3fb;color:var(--brand);box-shadow:none}
-.btn.sec:hover{background:#e2ecfa}
-.btn:disabled{opacity:.55;cursor:not-allowed}
-input,textarea,select{width:100%;font:inherit;border:1px solid var(--line);border-radius:9px;padding:9px 12px;background:#fff;color:var(--ink)}
-textarea{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12.5px;line-height:1.5;min-height:260px}
-label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px}
-.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.scenarios{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-@media(max-width:900px){.scenarios{grid-template-columns:1fr}}
-.sc{border:1.5px solid var(--line);border-radius:11px;padding:12px 14px;cursor:pointer;background:#fff;transition:.15s}
-.sc:hover{border-color:#93b4f8}
-.sc.active{border-color:var(--brand);background:var(--brand-soft)}
-.sc .t{font-weight:700;font-size:14px;display:flex;justify-content:space-between;gap:8px;align-items:center}
-.sc .d{font-size:12px;color:var(--muted);margin-top:5px}
-.flow{width:100%;height:auto;display:block}
-table{width:100%;border-collapse:collapse;font-size:13px}
-th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
-th{color:var(--muted);font-weight:700;font-size:12px;background:#f8fafc}
-pre{white-space:pre-wrap;word-break:break-word;margin:0;font-size:12.5px}
-.agent{border:1px solid var(--line);border-radius:11px;padding:13px 15px;background:#fff}
-.agent .head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
-.agent .id{font-weight:800;color:var(--brand);font-size:13px}
-.kv{display:grid;grid-template-columns:130px 1fr;gap:4px 10px;font-size:12.5px}
-.kv .k{color:var(--muted)}
-.cite{font-size:11.5px;color:var(--brand);background:var(--brand-soft);padding:2px 7px;border-radius:5px;display:inline-block;margin:2px 4px 2px 0}
-.ref{font-size:11.5px;color:#475569;background:#f1f5f9;padding:2px 7px;border-radius:5px;display:inline-block;margin:2px 4px 2px 0}
-.draft{border-left:4px solid var(--brand);background:#f8fbff;border-radius:0 11px 11px 0;padding:16px}
-.gate{display:flex;gap:10px;align-items:flex-start;background:var(--warn-soft);border:1px solid #f7d9a8;color:#8a5200;border-radius:10px;padding:12px 14px;font-size:13px;margin-top:12px}
-.gate.block{background:var(--bad-soft);border-color:#f3b8b8;color:#991b1b}
-.member{border:1px solid var(--line);border-radius:12px;padding:16px;background:#fff}
-.member h3{margin-bottom:10px;color:var(--brand)}
-.boldline{margin:0 0 10px;font-size:13.5px}
-.boldline b{color:var(--ink)}
-.doc{border:1px solid var(--line);border-radius:10px;padding:11px 13px;cursor:pointer;background:#fff}
-.doc.active{border-color:var(--brand);background:var(--brand-soft)}
-.doc .t{font-weight:700;font-size:13.5px}
-.doc .m{font-size:11px;color:var(--muted);margin-top:2px}
-.hit{border-bottom:1px solid var(--line);padding:12px 0}
+.badge.grey{background:#eef2f7;color:var(--muted)}
+.sku-chips{display:flex;gap:8px;flex-wrap:wrap}
+.sku-chip{border:1.5px solid var(--line2);border-radius:9px;padding:6px 11px;cursor:pointer;background:#fff;font-size:12.5px;display:flex;align-items:center;gap:7px;user-select:none}
+.sku-chip.on{border-color:var(--brand);background:var(--brand-soft);font-weight:700}
+.sku-chip input{width:14px;height:14px;accent-color:var(--brand);margin:0}
+.sku-panel{border:1px solid var(--line);border-radius:10px;margin-top:12px;overflow:hidden;background:#fff}
+.sku-panel-head{background:#f8fafc;border-bottom:1px solid var(--line);padding:9px 13px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.sku-panel-head .title{font-weight:800;font-size:13.5px;display:flex;align-items:center;gap:8px}
+.sku-panel-body{padding:13px}
+.mini-title{font-size:11.5px;font-weight:800;color:var(--muted);letter-spacing:.2px;margin:0 0 6px;display:flex;align-items:center;justify-content:space-between}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{color:var(--muted);font-weight:700;font-size:11.5px;background:#f8fafc}
+td input[type=date],td input[type=number]{min-height:30px;padding:4px 7px;font-size:12.5px}
+td input[type=checkbox]{width:14px;height:14px;accent-color:var(--brand)}
+.sub-card{background:#f8fafc;border:1px solid var(--line);border-radius:9px;padding:10px 12px;margin-top:10px}
+.data-actions{display:flex;gap:8px;flex-wrap:wrap;padding-top:12px;margin-top:12px;border-top:1px solid var(--line)}
+.kpi{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:11px 13px}
+.kpi .n{font-size:21px;font-weight:800;line-height:1.2}
+.kpi .l{font-size:11px;color:var(--muted);margin-top:2px}
+.kpi.brand .n{color:var(--brand)}.kpi.ok .n{color:var(--ok)}.kpi.warn .n{color:var(--warn)}.kpi.bad .n{color:var(--bad)}
+.proposal{border:1px solid var(--line);border-radius:10px;padding:13px 15px;margin-top:12px;background:#fff}
+.proposal .head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.proposal .name{font-weight:800;font-size:14px}
+.qty-row{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;margin:8px 0}
+.qty-row b{font-size:15px;color:var(--brand)}
+.reason{font-size:12px;color:var(--muted);background:#f8fafc;border-radius:7px;padding:8px 10px}
+.evidence{margin-top:10px;padding:10px 12px;background:#f8fafc;border:1px dashed var(--line2);border-radius:8px;font-size:12px}
+.evidence .kv{display:grid;grid-template-columns:105px 1fr;gap:3px 10px}
+.evidence .k{color:var(--muted)}
+.ref{display:inline-block;font-size:11px;background:#eef2f7;color:#475569;padding:1px 6px;border-radius:4px;margin:2px 3px 2px 0}
+.ref.cite{background:var(--brand-soft);color:var(--brand)}
+.alert-box{border-radius:9px;padding:11px 13px;font-size:12.5px;margin-top:10px}
+.alert-box.bad{background:var(--bad-soft);border:1px solid #f3c3c3;color:#991b1b}
+.alert-box.warn{background:var(--warn-soft);border:1px solid #f6d8a8;color:#92400e}
+.alert-box.ok{background:var(--ok-soft);border:1px solid #bde7cf;color:#11643c}
+.confirm-box{margin-top:10px;padding:11px 12px;background:#f8fbff;border:1px solid #c9dcff;border-radius:9px}
+.empty{color:var(--muted);text-align:center;padding:26px 12px;font-size:12.5px}
+.pill-tabs{display:flex;gap:6px;flex-wrap:wrap}
+.ptab{border:1px solid var(--line2);background:#fff;border-radius:7px;padding:5px 11px;cursor:pointer;font-size:12px;color:var(--muted)}
+.ptab.active{background:var(--brand-soft);color:var(--brand);border-color:var(--brand);font-weight:700}
+.hit{border-bottom:1px solid var(--line);padding:9px 0}
 .hit:last-child{border-bottom:0}
 .hit .h{display:flex;justify-content:space-between;gap:8px;align-items:center}
-.hit .s{font-size:12px;color:var(--muted);margin-top:4px}
-.prompt-box{max-height:620px;overflow:auto;background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:18px;font-size:13px}
-.prompt-box pre{font-family:inherit;white-space:pre-wrap;font-size:13px;line-height:1.75}
-.empty{color:var(--muted);text-align:center;padding:32px;font-size:13px}
-code{background:#eef2f7;padding:1px 5px;border-radius:4px;font-size:12px}
-.footer{text-align:center;color:var(--muted);font-size:12px;padding:24px}
+.hit .s{font-size:12px;color:var(--muted);margin-top:3px;white-space:pre-wrap}
+.toast{position:fixed;right:22px;bottom:22px;z-index:99;background:#162033;color:#fff;padding:10px 16px;border-radius:9px;box-shadow:0 8px 24px rgba(0,0,0,.2);font-size:13px;display:none;max-width:420px}
+.toast.show{display:block}
+.toast.err{background:#b91c1c}
+.footer{text-align:center;color:var(--muted);font-size:11.5px;padding:22px}
+details summary{cursor:pointer;font-weight:700;font-size:12.5px;color:var(--brand);padding:4px 0}
+@media print{
+  .topbar,.toast,.no-print,.btn{display:none!important}
+  body{background:#fff}main{margin:0;padding:0;max-width:none}
+  section{display:none!important}section#orders.printing{display:block!important}
+  .card{box-shadow:none;border:1px solid #ccc}
+}
 </style>
 </head>
 <body>
 <header class="topbar">
   <div class="topbar-in">
-    <div class="brand"><div class="logo">RB</div><div><h1>门店补货与库存调拨 · 多智能体 MVP</h1><p>FastAPI · Harness 工程 · 知识库系统 · 5 Agent / 8 Skill</p></div></div>
-    <div class="pills"><span class="pill">综合项目 #10</span><span class="pill">并行扇出</span><span class="pill g">可交互演示</span></div>
+    <div class="brand"><div class="logo">补调</div><div><h1>门店补货与库存调拨工作台</h1><p>销售速度 · 现货核查 · 在途追踪 · 邻店调拨 · 人工确认出单</p></div></div>
+    <div class="top-meta">
+      <span class="chip-stat" id="statStore">当前门店：—</span>
+      <span class="chip-stat alert" id="statPending">待确认草稿：0</span>
+      <span class="chip-stat" id="statOrders">已生成单据：0</span>
+    </div>
   </div>
   <nav class="tabs" id="tabs">
-    <button class="tab active" data-tab="overview">项目总览</button>
-    <button class="tab" data-tab="mvp">交互演示</button>
-    <button class="tab" data-tab="kb">知识库系统</button>
-    <button class="tab" data-tab="harness">Harness 与评估</button>
-    <button class="tab" data-tab="team">团队分工</button>
-    <button class="tab" data-tab="prompt">开发提示词</button>
-    <button class="tab" data-tab="catalog">项目目录（50）</button>
+    <button class="tab active" data-tab="plan">补货测算</button>
+    <button class="tab" data-tab="orders">单据审批</button>
+    <button class="tab" data-tab="history">任务历史</button>
+    <button class="tab" data-tab="master">基础数据</button>
+    <button class="tab" data-tab="rules">业务规则</button>
   </nav>
 </header>
 
 <main>
-<section id="overview" class="active">
-  <div class="hero">
-    <div class="eyebrow">MULTI-AGENT SYSTEM · MVP DEMO</div>
-    <h2>门店补货与库存调拨</h2>
-    <div class="one" id="oneLiner">面向连锁门店的补货与库存调拨多智能体系统，并行测算销售速度、现有库存、在途货和邻店可调货，汇合生成经人工确认的补货调拨建议。</div>
-    <div class="meta"><span>难度 2 · 入门偏进阶</span><span>3-4 天</span><span>零售行业</span><span>5 人团队</span><span>默认只读、人工确认</span></div>
+<!-- ============ 1. 补货测算 ============ -->
+<section id="plan" class="active">
+  <div class="steps">
+    <span class="step"><b>1</b>录入销售 / 现货 / 在途 / 邻店数据</span>
+    <span class="step"><b>2</b>生成补货与调拨建议</span>
+    <span class="step"><b>3</b>人工确认并生成正式单据</span>
   </div>
-  <div class="grid g4" style="margin-top:16px">
-    <div class="stat"><div class="n">5</div><div class="l">子 Agent（A1–A5）</div></div>
-    <div class="stat"><div class="n">8</div><div class="l">自研 Skill</div></div>
-    <div class="stat"><div class="n" id="statKb">6</div><div class="l">知识库文档（BM25 检索）</div></div>
-    <div class="stat"><div class="n" id="statCatalog">50</div><div class="l">案例库综合项目</div></div>
-  </div>
-  <div class="card" style="margin-top:16px">
-    <h2>系统执行架构</h2>
-    <svg class="flow" viewBox="0 0 1100 300" xmlns="http://www.w3.org/2000/svg">
-      <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#94a3b8"/></marker></defs>
-      <rect x="12" y="115" width="160" height="68" rx="10" fill="#eaf1ff" stroke="#2563eb"/>
-      <text x="92" y="143" text-anchor="middle" font-size="13" font-weight="700" fill="#162033">统一快照输入</text>
-      <text x="92" y="163" text-anchor="middle" font-size="11" fill="#5b6b82">snapshot_at 锁定</text>
-      <line x1="172" y1="149" x2="222" y2="149" stroke="#94a3b8" stroke-width="2" marker-end="url(#ar)"/>
-      <rect x="226" y="115" width="160" height="68" rx="10" fill="#eaf1ff" stroke="#2563eb"/>
-      <text x="306" y="143" text-anchor="middle" font-size="13" font-weight="700" fill="#162033">Harness 契约校验</text>
-      <text x="306" y="163" text-anchor="middle" font-size="11" fill="#5b6b82">六要素 + 一致性</text>
-      <line x1="386" y1="149" x2="430" y2="149" stroke="#94a3b8" stroke-width="2" marker-end="url(#ar)"/>
-      <g font-size="12" font-weight="700" fill="#162033" text-anchor="middle">
-        <rect x="434" y="20" width="160" height="52" rx="9" fill="#fff" stroke="#93b4f8"/><text x="514" y="43">A1 销售速度测算</text><text x="514" y="60" font-size="10" fill="#5b6b82" font-weight="400">促销日剔除 / 趋势</text>
-        <rect x="434" y="88" width="160" height="52" rx="9" fill="#fff" stroke="#93b4f8"/><text x="514" y="111">A2 本店库存核查</text><text x="514" y="128" font-size="10" fill="#5b6b82" font-weight="400">现货与在途分离</text>
-        <rect x="434" y="156" width="160" height="52" rx="9" fill="#fff" stroke="#93b4f8"/><text x="514" y="179">A3 在途货追踪</text><text x="514" y="196" font-size="10" fill="#5b6b82" font-weight="400">ETA / 延迟风险</text>
-        <rect x="434" y="224" width="160" height="52" rx="9" fill="#fff" stroke="#93b4f8"/><text x="514" y="247">A4 邻店可调匹配</text><text x="514" y="264" font-size="10" fill="#5b6b82" font-weight="400">可调清单 / 规则</text>
-      </g>
-      <g stroke="#94a3b8" stroke-width="1.8" fill="none" marker-end="url(#ar)">
-        <path d="M386 149 Q410 46 432 46"/><path d="M386 149 Q410 114 432 114"/><path d="M386 149 Q410 182 432 182"/><path d="M386 149 Q410 250 432 250"/>
-        <path d="M594 46 Q616 149 638 149"/><path d="M594 114 Q616 149 638 149"/><path d="M594 182 Q616 149 638 149"/><path d="M594 250 Q616 149 638 149"/>
-      </g>
-      <rect x="642" y="115" width="150" height="68" rx="10" fill="#e7f7ee" stroke="#0f9d58"/>
-      <text x="717" y="143" text-anchor="middle" font-size="13" font-weight="700" fill="#162033">汇合与降级</text>
-      <text x="717" y="163" text-anchor="middle" font-size="11" fill="#5b6b82">失败 → 人工决策</text>
-      <line x1="792" y1="149" x2="834" y2="149" stroke="#94a3b8" stroke-width="2" marker-end="url(#ar)"/>
-      <rect x="838" y="115" width="120" height="68" rx="10" fill="#fff" stroke="#2563eb"/>
-      <text x="898" y="143" text-anchor="middle" font-size="13" font-weight="700" fill="#162033">A5 建议草稿</text>
-      <text x="898" y="163" text-anchor="middle" font-size="11" fill="#5b6b82">三选一 + 引用</text>
-      <line x1="958" y1="149" x2="994" y2="149" stroke="#94a3b8" stroke-width="2" marker-end="url(#ar)"/>
-      <rect x="998" y="115" width="90" height="68" rx="10" fill="#fff4e5" stroke="#d97706"/>
-      <text x="1043" y="143" text-anchor="middle" font-size="12" font-weight="700" fill="#162033">人工确认</text>
-      <text x="1043" y="163" text-anchor="middle" font-size="10" fill="#5b6b82">店长/区域经理</text>
-    </svg>
-  </div>
-  <div class="grid g2">
-    <div class="card"><h3>核心治理规则</h3><ul style="margin:0;padding-left:20px;font-size:13.5px">
-      <li>四路必须使用同一时间快照，不允许混算不同日期数据。</li>
-      <li>任一路失败或数据缺失都显式标注，不静默补零、不默认够用。</li>
-      <li>现货与在途分开计算，延迟在途不得抵消当前缺口。</li>
-      <li>只输出调拨单草稿，不自动改库存、不自动下采购单。</li>
-      <li>每条建议必须可追溯到证据引用、命中规则与知识库条目。</li>
-    </ul></div>
-    <div class="card"><h3>三层工程底座</h3><ul style="margin:0;padding-left:20px;font-size:13.5px">
-      <li><b>FastAPI</b>：门户、知识库检索、MVP 运行、契约检查与评估接口。</li>
-      <li><b>Harness 工程</b>：契约守卫、并行扇出、失败降级、人工确认闸门、评估集与审计日志。</li>
-      <li><b>知识库系统</b>：Markdown 入库分块 → SQLite 中文二元索引 → BM25 检索 → Agent 证据引用。</li>
-    </ul></div>
-  </div>
-</section>
+  <div class="workspace">
+    <!-- LEFT: business input -->
+    <div>
+      <div class="card">
+        <div class="card-head"><h2>① 任务信息与补货规则</h2><span class="small muted">四路数据必须使用同一快照时间</span></div>
+        <div class="grid2">
+          <div class="field"><label>需求门店（本店）</label><select id="fStore"></select></div>
+          <div class="field"><label>数据快照时间</label><input id="fSnapshotAt" type="text" placeholder="2026-12-31T09:00:00+08:00"></div>
+          <div class="field"><label>安全库存天数（低于此值触发补货）</label><input id="fSafetyDays" type="number" min="1" step="1"></div>
+          <div class="field"><label>目标覆盖天数（补货计算口径）</label><input id="fTargetDays" type="number" min="1" step="1"></div>
+          <div class="field"><label>本次任务备注</label><input id="fNote" type="text" placeholder="如：周一例行补货 / 节前备货"></div>
+          <div class="field"><label>调拨约束</label><div class="row" style="min-height:34px">
+            <label class="check-inline"><input type="checkbox" id="fTransferOnly" checked>仅允许可调库存</label>
+            <label class="check-inline"><input type="checkbox" id="fHuman" checked disabled>人工确认出单（强制）</label>
+          </div></div>
+        </div>
+      </div>
 
-<section id="mvp">
-  <div class="card">
-    <h2>选择演示场景</h2>
-    <p class="muted" style="font-size:13px">点击场景后可直接运行，或在下方编辑快照 JSON 做自定义推演。</p>
-    <div class="scenarios" id="scenarios"></div>
-    <div class="row" style="margin-top:16px">
-      <button class="btn" id="runBtn">▶ 运行五路 MVP 推演</button>
-      <button class="btn sec" id="resetBtn">恢复当前场景快照</button>
-      <span class="muted" id="runHint" style="font-size:12px"></span>
+      <div class="card">
+        <div class="card-head"><h2>② 选择本次测算的 SKU</h2><span class="small muted">可多选，新增商品请到「基础数据」</span></div>
+        <div class="sku-chips" id="skuChips"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>③ 录入各 SKU 业务数据</h2>
+          <span class="small muted">近 7 日销量 / 货架与后仓现货 / 采购在途 / 邻店可调</span>
+        </div>
+        <div id="skuPanels"></div>
+        <div class="data-actions">
+          <button class="btn sec sm" id="btnLoadSample">载入示例数据</button>
+          <button class="btn ghost sm" id="btnOpenJson">展开 JSON 编辑（高级）</button>
+          <button class="btn ghost sm" id="btnClearResult">清空测算结果</button>
+        </div>
+        <details id="jsonWrap" style="margin-top:10px">
+          <summary>直接编辑输入快照 JSON（用于批量导入或校验异常数据）</summary>
+          <textarea id="jsonInput" style="margin-top:8px;min-height:230px"></textarea>
+          <div class="row" style="margin-top:8px">
+            <button class="btn sec sm" id="btnApplyJson">应用 JSON 到表单</button>
+            <span class="small muted">应用后仍以表单展示，点击「生成补货建议」执行测算</span>
+          </div>
+        </details>
+      </div>
+
+      <div class="card no-print" style="position:sticky;bottom:0;border-color:#bfd4ff;box-shadow:0 -4px 18px rgba(37,99,235,.08)">
+        <div class="row" style="justify-content:space-between">
+          <div class="small muted" id="formHint">请核对各 SKU 数据后生成建议</div>
+          <div class="row">
+            <button class="btn sec" id="btnValidate">校验数据</button>
+            <button class="btn" id="btnRun">生成补货建议 →</button>
+          </div>
+        </div>
+      </div>
     </div>
-    <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:700;font-size:13px;color:var(--brand)">查看 / 编辑输入快照 JSON</summary>
-      <textarea id="snapshotInput" style="margin-top:10px"></textarea>
-    </details>
-  </div>
-  <div id="resultArea"></div>
-</section>
 
-<section id="kb">
-  <div class="card">
-    <h2>知识库检索（SQLite + 中文二元 BM25）</h2>
-    <div class="row"><input id="kbQuery" placeholder="试试搜索：促销日剔除 / 人工确认 / 延迟在途 / 调拨规则" style="flex:1;min-width:240px"><button class="btn" id="kbBtn">检索</button></div>
-    <div id="kbDocs" class="row" style="margin-top:14px"></div>
-    <div id="kbResults" style="margin-top:12px"></div>
-  </div>
-</section>
-
-<section id="harness">
-  <div class="card">
-    <h2>Harness 评估集</h2>
-    <p class="muted" style="font-size:13px">对 6 个预设场景执行端到端断言，验证正常流程、风险场景与安全降级。</p>
-    <button class="btn" id="evalBtn">▶ 运行全部评估场景</button>
-    <div id="evalResults" style="margin-top:16px"></div>
-  </div>
-  <div class="card"><h2>委托契约与权限边界</h2><div id="contractArea" class="muted" style="font-size:13px">在「交互演示」运行一次后显示当前快照的契约校验结果。</div></div>
-  <div class="card"><h2>Agent 规格清单</h2><div id="specArea"></div></div>
-</section>
-
-<section id="team">
-  <div class="card"><h2>5 人子 Agent 与 Skill 分工</h2><div id="teamArea"></div></div>
-</section>
-
-<section id="prompt">
-  <div class="card">
-    <div class="row" style="justify-content:space-between;margin-bottom:14px">
-      <h2 style="margin:0">系统开发提示词（docx 同内容）</h2>
-      <a class="btn" href="/api/prompt/download" download>⬇ 下载 docx 文档</a>
+    <!-- RIGHT: results -->
+    <div id="resultPane">
+      <div class="card"><div class="empty">在左侧录入业务数据后，点击「生成补货建议」<br>这里会显示每个 SKU 的调拨与补货建议、计算依据和确认按钮。</div></div>
     </div>
-    <p class="muted" style="font-size:13px">按照此提示词即可从零完成 FastAPI + Harness 工程 + 知识库系统的可运行 MVP。</p>
-    <div class="prompt-box" id="promptBox"><div class="empty">加载中…</div></div>
   </div>
 </section>
 
-<section id="catalog">
+<!-- ============ 2. 单据审批 ============ -->
+<section id="orders">
   <div class="card">
-    <h2>综合项目案例库目录（50 项）</h2>
-    <p class="muted" style="font-size:13px">当前团队选定项为 <b>#10 门店补货与库存调拨</b>；其余项目展示案例库全貌，开发提示词文档按需生成。</p>
-    <div class="row" style="margin-bottom:14px">
-      <input id="catQ" placeholder="搜索项目名称 / 行业 / 痛点" style="flex:1;min-width:200px">
-      <select id="catMode" style="width:170px"><option value="">全部模式</option></select>
-      <span class="muted" id="catCount" style="font-size:12px"></span>
+    <div class="card-head"><h2>待确认的建议草稿</h2><span class="small muted">系统只生成草稿，确认后才生成正式调拨单 / 补货单</span></div>
+    <div id="pendingArea"></div>
+  </div>
+  <div class="card" id="ordersCard">
+    <div class="card-head">
+      <h2>正式单据与审批记录</h2>
+      <div class="row no-print">
+        <div class="pill-tabs" id="orderFilters">
+          <button class="ptab active" data-kind="all">全部</button>
+          <button class="ptab" data-kind="调拨单">调拨单</button>
+          <button class="ptab" data-kind="补货单">补货单</button>
+          <button class="ptab" data-kind="驳回">驳回记录</button>
+        </div>
+        <a class="btn sec sm" href="/api/orders/export?kind=all" download>导出 CSV</a>
+        <button class="btn ghost sm" id="btnPrint">打印单据</button>
+      </div>
     </div>
-    <div class="grid g3" id="catItems"></div>
+    <div id="ordersArea"></div>
   </div>
 </section>
-<div class="footer">门店补货与库存调拨 · FastAPI + Harness 工程 + 知识库系统 · GitHub: wujunzhu0802/store-replenishment-agents</div>
+
+<!-- ============ 3. 任务历史 ============ -->
+<section id="history">
+  <div class="card">
+    <div class="card-head"><h2>历次测算任务</h2><button class="btn ghost sm no-print" id="btnRefreshHistory">刷新</button></div>
+    <div id="historyArea"></div>
+  </div>
+</section>
+
+<!-- ============ 4. 基础数据 ============ -->
+<section id="master">
+  <div class="grid2">
+    <div class="card">
+      <div class="card-head"><h2>门店档案</h2><span class="small muted">本店 1 家，其余为可调邻店</span></div>
+      <div id="storeTable"></div>
+      <div class="sub-card">
+        <h4>新增 / 更新门店</h4>
+        <div class="grid2">
+          <div class="field"><label>门店编码</label><input id="sCode" type="text" placeholder="SH-A04"></div>
+          <div class="field"><label>门店名称</label><input id="sName" type="text" placeholder="上海 A 区四店"></div>
+          <div class="field"><label>角色</label><select id="sRole"><option value="邻店">邻店</option><option value="本店">本店</option></select></div>
+          <div class="field"><label>调拨组</label><input id="sGroup" type="text" value="SH-A"></div>
+        </div>
+        <button class="btn sm" id="btnSaveStore">保存门店</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>SKU 档案</h2><span class="small muted">控制商品是否允许跨店调拨</span></div>
+      <div id="skuTable"></div>
+      <div class="sub-card">
+        <h4>新增 / 更新 SKU</h4>
+        <div class="grid2">
+          <div class="field"><label>SKU 编码</label><input id="kCode" type="text" placeholder="SKU-1004"></div>
+          <div class="field"><label>商品名称</label><input id="kName" type="text" placeholder="便携装饮品"></div>
+          <div class="field"><label>单位</label><input id="kUnit" type="text" value="件"></div>
+          <div class="field"><label>分类</label><input id="kCat" type="text" value="普通商品"></div>
+        </div>
+        <label class="check-inline" style="margin-bottom:10px"><input type="checkbox" id="kTransfer" checked>允许跨店调拨</label>
+        <button class="btn sm" id="btnSaveSku">保存 SKU</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 5. 业务规则 ============ -->
+<section id="rules">
+  <div class="card">
+    <div class="card-head"><h2>业务规则与操作手册</h2><span class="small muted">检索补货口径、调拨约束与人工确认规则</span></div>
+    <div class="row"><input id="ruleQuery" type="text" placeholder="输入关键词，如：促销日剔除 / 延迟在途 / 调拨规则 / 人工确认" style="flex:1;min-width:260px"><button class="btn" id="btnRuleSearch">检索规则</button></div>
+    <div class="row" id="ruleDocs" style="margin-top:12px"></div>
+    <div id="ruleHits" style="margin-top:12px"></div>
+  </div>
+</section>
 </main>
+<div class="toast" id="toast"></div>
+<div class="footer">门店补货与库存调拨工作台 · 多智能体辅助决策 · 所有单据需人工确认后生效</div>
 
 <script>
 const $=(s)=>document.querySelector(s);
-const esc=(s)=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let scenarios=[],activeScenario=null,lastReport=null;
+const $$=(s)=>Array.from(document.querySelectorAll(s));
+const esc=(v)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=(v)=>{const n=Number(v);return Number.isFinite(n)?n:0;};
+const today=()=>{const d=new Date(Date.now()+8*3600*1000);return d.toISOString().slice(0,10);};
+const addDays=(dStr,n)=>{const d=new Date(dStr+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
+const last7=()=>Array.from({length:7},(_,i)=>addDays(today(),i-6));
 
-document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{
-  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
-  document.querySelectorAll('section').forEach(x=>x.classList.remove('active'));
-  b.classList.add('active'); $('#'+b.dataset.tab).classList.add('active');
-  if(b.dataset.tab==='kb' && !$('#kbResults').innerHTML) doKbSearch('促销日剔除');
-  if(b.dataset.tab==='catalog' && !$('#catItems').innerHTML) loadCatalog();
-  if(b.dataset.tab==='prompt' && $('#promptBox').textContent.includes('加载中')) loadPrompt();
-  if(b.dataset.tab==='team' && !$('#teamArea').innerHTML) renderTeam();
-}));
+let meta={stores:[],skus:[],default_snapshot:null,default_rules:{}};
+let snap=null;
+let lastReport=null,lastTaskId=null,lastNote='';
+let orderFilter='all';
 
-const statusBadge=(s)=>{
-  const map={'success':['ok','成功'],'needs_review':['warn','需复核'],'failed':['bad','失败'],
-             'ready':['ok','就绪'],'degraded':['warn','降级'],'partial':['warn','部分'],
-             'human_decision_required':['warn','人工决策'],'rejected':['bad','已拦截']};
-  const [cls,label]=map[s]||['grey',s];return `<span class="badge ${cls}">${esc(label)}</span>`;
-};
+function toast(msg,err=false){const t=$('#toast');t.textContent=msg;t.className='toast show'+(err?' err':'');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),3400);}
+async function api(url,opt){const r=await fetch(url,opt);let d;try{d=await r.json();}catch(e){throw new Error('服务响应异常 '+r.status);}if(!r.ok)throw new Error(d.detail||'请求失败 '+r.status);return d;}
 
-function renderScenarios(){
-  $('#scenarios').innerHTML=scenarios.map((s,i)=>`<div class="sc ${i===0?'active':''}" data-key="${esc(s.key)}">
-    <div class="t"><span>${esc(s.name)}</span><span class="badge ${s.key==='normal'?'ok':'warn'}">${esc(s.badge)}</span></div>
-    <div class="d">${esc(s.description)}</div></div>`).join('');
-  document.querySelectorAll('.sc').forEach(el=>el.addEventListener('click',()=>{
-    document.querySelectorAll('.sc').forEach(x=>x.classList.remove('active'));el.classList.add('active');
-    activeScenario=scenarios.find(x=>x.key===el.dataset.key);
-    $('#snapshotInput').value=JSON.stringify(activeScenario.snapshot,null,2);
-    $('#runHint').textContent='';$('#resultArea').innerHTML='';
+function ownStore(){return snap?.target_store||meta.stores.find(s=>s.role==='本店')?.code||'SH-A01';}
+function neighborStores(){return meta.stores.filter(s=>s.role==='邻店'&&s.code!==ownStore());}
+function skuInfo(code){return meta.skus.find(s=>s.code===code)||{code,name:code,unit:'件',transferable:true};}
+
+function ensureSku(code){
+  const own=ownStore();
+  snap.sku_list=snap.sku_list||[];
+  if(!snap.sku_list.includes(code))snap.sku_list.push(code);
+  snap.sales_7d=snap.sales_7d||{};snap.sales_7d[own]=snap.sales_7d[own]||{};
+  snap.onhand_stock=snap.onhand_stock||{};snap.onhand_stock[own]=snap.onhand_stock[own]||{};
+  snap.inbound_transit=snap.inbound_transit||{};snap.inbound_transit[own]=snap.inbound_transit[own]||{};
+  snap.neighbor_stock=snap.neighbor_stock||{};
+  if(!snap.sales_7d[own][code])snap.sales_7d[own][code]=last7().map(d=>({date:d,qty:0}));
+  if(!snap.onhand_stock[own][code])snap.onhand_stock[own][code]={shelf:0,backroom:0};
+  if(!snap.inbound_transit[own][code])snap.inbound_transit[own][code]=[];
+  for(const n of neighborStores()){
+    snap.neighbor_stock[n]=snap.neighbor_stock[n]||{};
+    if(!snap.neighbor_stock[n][code])snap.neighbor_stock[n][code]={transferable:0,allowed:!!skuInfo(code).transferable};
+  }
+  snap.promotion_dates=snap.promotion_dates||[];
+  snap.rules=snap.rules||meta.default_rules;
+}
+function syncPromotionDates(){
+  const own=ownStore(),set=new Set();
+  for(const code of snap.sku_list||[]){
+    (snap.sales_7d?.[own]?.[code]||[]).forEach(r=>{if(r.promo&&r.date)set.add(r.date);});
+  }
+  snap.promotion_dates=[...set].sort();
+}
+function hydratePromoFlags(){
+  const own=ownStore(),promos=new Set(snap.promotion_dates||[]);
+  for(const code of snap.sku_list||[]){
+    (snap.sales_7d?.[own]?.[code]||[]).forEach(r=>{r.promo=promos.has(r.date);});
+  }
+}
+
+function renderStoreSelect(){
+  $('#fStore').innerHTML=meta.stores.filter(s=>s.role==='本店')
+    .map(s=>`<option value="${esc(s.code)}">${esc(s.code)} · ${esc(s.name)}</option>`).join('');
+  $('#fStore').value=ownStore();
+}
+function renderBasicFields(){
+  $('#fSnapshotAt').value=snap.snapshot_at||`${today()}T09:00:00+08:00`;
+  $('#fSafetyDays').value=snap.rules?.safety_days??3;
+  $('#fTargetDays').value=snap.rules?.target_days??7;
+  $('#fTransferOnly').checked=snap.rules?.transferable_only!==false;
+  $('#fHuman').checked=true;
+  renderStoreSelect();
+}
+function renderSkuChips(){
+  $('#skuChips').innerHTML=meta.skus.map(s=>{
+    const on=(snap.sku_list||[]).includes(s.code);
+    return `<label class="sku-chip ${on?'on':''}" data-code="${esc(s.code)}">
+      <input type="checkbox" ${on?'checked':''}> ${esc(s.code)} · ${esc(s.name)}
+      ${s.transferable?'':'<span class="badge grey">不可调拨</span>'}
+    </label>`;
+  }).join('')+`<button class="btn ghost sm" id="btnAddSkuQuick">+ 新增 SKU</button>`;
+  $$('#skuChips input').forEach(el=>el.addEventListener('change',e=>{
+    const code=e.target.closest('.sku-chip').dataset.code;
+    if(e.target.checked)ensureSku(code);
+    else snap.sku_list=snap.sku_list.filter(x=>x!==code);
+    renderSkuChips();renderSkuPanels();syncJson();
   }));
-  activeScenario=scenarios[0];
-  $('#snapshotInput').value=JSON.stringify(activeScenario.snapshot,null,2);
+  $('#btnAddSkuQuick').addEventListener('click',()=>switchTab('master'));
+}
+function renderSkuPanels(){
+  const own=ownStore(),neighbors=neighborStores();
+  const box=$('#skuPanels');
+  if(!(snap.sku_list||[]).length){box.innerHTML='<div class="empty">请先在上方勾选至少一个 SKU</div>';return;}
+  box.innerHTML=snap.sku_list.map(code=>{
+    const info=skuInfo(code);
+    const sales=(snap.sales_7d?.[own]?.[code]||[]);
+    const onhand=snap.onhand_stock?.[own]?.[code]||{shelf:0,backroom:0};
+    const transit=snap.inbound_transit?.[own]?.[code]||[];
+    const salesRows=sales.map((r,i)=>`<tr>
+      <td style="width:35%"><input type="date" data-kind="sdate" data-sku="${esc(code)}" data-i="${i}" value="${esc(r.date)}"></td>
+      <td style="width:32%"><input type="number" min="0" step="1" data-kind="sqty" data-sku="${esc(code)}" data-i="${i}" value="${esc(r.qty)}"></td>
+      <td style="width:33%"><label class="check-inline"><input type="checkbox" data-kind="spromo" data-sku="${esc(code)}" data-i="${i}" ${r.promo?'checked':''}> 促销日剔除</label></td>
+    </tr>`).join('');
+    const transitRows=transit.map((t,i)=>`<tr>
+      <td style="width:26%"><input type="number" min="0" step="1" data-kind="tqty" data-sku="${esc(code)}" data-i="${i}" value="${esc(t.qty)}"></td>
+      <td style="width:40%"><input type="date" data-kind="teta" data-sku="${esc(code)}" data-i="${i}" value="${esc(t.eta)}"></td>
+      <td style="width:24%"><select data-kind="tstatus" data-sku="${esc(code)}" data-i="${i}">
+        <option value="on_time" ${t.status!=='delayed'?'selected':''}>按期</option>
+        <option value="delayed" ${t.status==='delayed'?'selected':''}>延迟</option></select></td>
+      <td style="width:10%"><button class="btn danger sm" data-kind="tdel" data-sku="${esc(code)}" data-i="${i}">×</button></td>
+    </tr>`).join('');
+    const neighborRows=neighbors.map(n=>{
+      const nb=(snap.neighbor_stock?.[n]?.[code]||{transferable:0,allowed:!!info.transferable});
+      return `<tr><td>${esc(n)} · ${esc(meta.stores.find(s=>s.code===n)?.name||'')}</td>
+        <td style="width:24%"><input type="number" min="0" step="1" data-kind="nqty" data-sku="${esc(code)}" data-store="${esc(n)}" value="${esc(nb.transferable)}"></td>
+        <td style="width:30%"><label class="check-inline"><input type="checkbox" data-kind="nallow" data-sku="${esc(code)}" data-store="${esc(n)}" ${nb.allowed?'checked':''}> 允许调拨</label></td>
+      </tr>`;
+    }).join('');
+    return `<div class="sku-panel" data-panel="${esc(code)}">
+      <div class="sku-panel-head"><div class="title">${esc(code)} · ${esc(info.name)} <span class="badge grey">${esc(info.unit)}</span>
+        ${info.transferable?'':'<span class="badge warn">不可跨店调拨</span>'}</div>
+        <button class="btn ghost sm" data-kind="skudel" data-sku="${esc(code)}">从本次测算移除</button></div>
+      <div class="sku-panel-body">
+        <div class="grid2">
+          <div>
+            <div class="mini-title"><span>近 7 日销量（日期级流水）</span></div>
+            <table><thead><tr><th>日期</th><th>销量</th><th>口径标记</th></tr></thead><tbody>${salesRows}</tbody></table>
+            <div class="sub-card">
+              <div class="mini-title">本店现货（不含在途）</div>
+              <div class="grid2">
+                <div class="field"><label>货架现货</label><input type="number" min="0" step="1" data-kind="shelf" data-sku="${esc(code)}" value="${esc(onhand.shelf)}"></div>
+                <div class="field"><label>后仓现货</label><input type="number" min="0" step="1" data-kind="backroom" data-sku="${esc(code)}" value="${esc(onhand.backroom)}"></div>
+              </div>
+              <label class="check-inline"><input type="checkbox" data-kind="stale" data-sku="${esc(code)}" ${onhand.stale?'checked':''}> 数据已过期 / 需盘点（勾选后该 SKU 降级人工决策）</label>
+            </div>
+          </div>
+          <div>
+            <div class="mini-title"><span>采购在途单</span><button class="btn sec sm" data-kind="tadd" data-sku="${esc(code)}">+ 添加</button></div>
+            <table><thead><tr><th>数量</th><th>预计到货日</th><th>状态</th><th></th></tr></thead>
+              <tbody>${transitRows||'<tr><td colspan="4" class="muted small">暂无在途单</td></tr>'}</tbody></table>
+            <div class="sub-card">
+              <div class="mini-title">邻店可调库存</div>
+              <table><thead><tr><th>邻店</th><th>可调数量</th><th>跨店调拨</th></tr></thead><tbody>${neighborRows||'<tr><td colspan="3" class="muted small">暂无邻店档案</td></tr>'}</tbody></table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+  bindSkuInputs();
+}
+function bindSkuInputs(){
+  const own=ownStore();
+  $$('#skuPanels [data-kind]').forEach(el=>{
+    const k=el.dataset.kind,code=el.dataset.sku,i=Number(el.dataset.i),store=el.dataset.store;
+    const ev=el.tagName==='BUTTON'?'click':((el.tagName==='SELECT'||el.type==='checkbox')?'change':'input');
+    el.addEventListener(ev,()=>{
+      if(k==='sdate'){snap.sales_7d[own][code][i].date=el.value;syncPromotionDates();}
+      else if(k==='sqty')snap.sales_7d[own][code][i].qty=el.value===''?'':num(el.value);
+      else if(k==='spromo'){snap.sales_7d[own][code][i].promo=el.checked;syncPromotionDates();}
+      else if(k==='shelf'||k==='backroom'||k==='stale'){
+        snap.onhand_stock[own][code][k]=k==='stale'?el.checked:(el.value===''?'':num(el.value));
+      }
+      else if(['tqty','teta','tstatus'].includes(k)){
+        const field={tqty:'qty',teta:'eta',tstatus:'status'}[k];
+        snap.inbound_transit[own][code][i][field]=k==='tqty'?(el.value===''?'':num(el.value)):el.value;
+      }
+      else if(k==='nqty')snap.neighbor_stock[store][code].transferable=el.value===''?'':num(el.value);
+      else if(k==='nallow')snap.neighbor_stock[store][code].allowed=el.checked;
+      else if(k==='tadd'){
+        snap.inbound_transit[own][code].push({qty:0,eta:today(),status:'on_time'});
+        renderSkuPanels();syncJson();
+      }
+      else if(k==='tdel'){
+        snap.inbound_transit[own][code].splice(i,1);renderSkuPanels();syncJson();
+      }
+      else if(k==='skudel'){
+        snap.sku_list=snap.sku_list.filter(x=>x!==code);renderSkuChips();renderSkuPanels();syncJson();
+      }
+      if(!['tadd','tdel','skudel'].includes(k))syncJson();
+    });
+  });
+}
+function syncJson(){const ta=$('#jsonInput');if(ta&&!ta.matches(':focus'))ta.value=JSON.stringify(snap,null,2);}
+function collectForm(){
+  snap.target_store=$('#fStore').value;
+  snap.snapshot_at=$('#fSnapshotAt').value.trim();
+  snap.rules={
+    safety_days:num($('#fSafetyDays').value),
+    target_days:num($('#fTargetDays').value),
+    transferable_only:$('#fTransferOnly').checked,
+    human_approval_required:true
+  };
+  syncPromotionDates();
+  return snap;
+}
+function validateForm(){
+  const s=collectForm(),errs=[];
+  if(!s.snapshot_at)errs.push('请填写数据快照时间');
+  if(!(s.rules.safety_days>0))errs.push('安全库存天数必须大于 0');
+  if(!(s.rules.target_days>0))errs.push('目标覆盖天数必须大于 0');
+  if(!(s.sku_list||[]).length)errs.push('请至少选择一个 SKU');
+  const own=s.target_store;
+  for(const code of s.sku_list||[]){
+    const sales=s.sales_7d?.[own]?.[code]||[];
+    if(sales.length<3)errs.push(`${code} 近 7 日销量少于 3 天，无法测算日均速度`);
+    if(sales.some(r=>r.qty===''||num(r.qty)<0))errs.push(`${code} 销量存在空值或负数`);
+    const oh=s.onhand_stock?.[own]?.[code];
+    if(!oh||oh.shelf===''||oh.backroom===''||num(oh.shelf)<0||num(oh.backroom)<0)errs.push(`${code} 货架/后仓现货未填完整`);
+    for(const t of s.inbound_transit?.[own]?.[code]||[]){
+      if(t.qty===''||num(t.qty)<0||!t.eta)errs.push(`${code} 存在数量或预计到货日缺失的在途单`);
+    }
+  }
+  return errs;
 }
 
-async function runMvp(){
-  const btn=$('#runBtn');btn.disabled=true;btn.textContent='运行中…';
-  try{
-    let snap;
-    try{snap=JSON.parse($('#snapshotInput').value);}catch(e){alert('快照 JSON 格式有误：'+e.message);return;}
-    const res=await fetch('/api/mvp/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({snapshot:snap})});
-    const data=await res.json();lastReport=data;
-    renderReport(data);renderContract(data.contract);
-    $('#runHint').textContent=`任务 ${data.task_id||'已被拦截'} · 耗时 ${data.duration_ms??0} ms`;
-  }catch(e){$('#resultArea').innerHTML=`<div class="card"><div class="empty">运行失败：${esc(e.message)}</div></div>`;}
-  finally{btn.disabled=false;btn.textContent='▶ 运行五路 MVP 推演';}
+const badge=(s)=>{
+  const map={success:['ok','成功'],needs_review:['warn','需复核'],failed:['bad','失败'],
+    ready:['ok','就绪'],degraded:['warn','降级'],rejected:['bad','已拦截'],
+    '邻店调拨':['ok','邻店调拨'],'本店补货':['','本店补货'],'不动作':['grey','不动作'],'人工决策':['warn','人工决策']};
+  const [c,l]=map[s]||['grey',s||'-'];return `<span class="badge ${c}">${esc(l)}</span>`;
+};
+function allocatePlan(plan,qty){
+  let left=Math.max(0,num(qty)),out=[];
+  for(const p of plan||[]){if(left<=0)break;const take=Math.min(left,num(p.qty));if(take>0){out.push({from_store:p.from_store,qty:take});left-=take;}}
+  return out;
 }
+function planSum(plan){return (plan||[]).reduce((a,p)=>a+num(p.qty),0);}
 
-function renderReport(d){
-  if(d.status==='rejected'){
-    $('#resultArea').innerHTML=`<div class="card"><h2>契约守卫拦截 <span class="badge bad">未启动 Agent</span></h2>
-      <p style="color:var(--bad)">${esc(d.error)}</p>
-      <div class="gate block"><b>人工确认闸门：BLOCKED</b><div>${esc(d.approval_gate?.message||'')}</div></div></div>`;
+function renderResult(report,taskId,note){
+  lastReport=report;lastTaskId=taskId||null;lastNote=note||'';
+  const pane=$('#resultPane');
+  if(!report){pane.innerHTML='<div class="card"><div class="empty">暂无测算结果</div></div>';return;}
+  if(report.status==='rejected'){
+    const checks=(report.contract?.checks||[]).filter(c=>!c.passed);
+    pane.innerHTML=`<div class="card"><div class="card-head"><h2>数据校验未通过 <span class="badge bad">未启动测算</span></h2></div>
+      <div class="alert-box bad"><b>${esc(report.error||'输入数据不符合契约')}</b>
+      ${checks.length?'<ul style="margin:6px 0 0;padding-left:18px">'+checks.map(c=>`<li>${esc(c.name)}：${esc(c.detail)}</li>`).join('')+'</ul>':''}</div>
+      <p class="small muted" style="margin-top:10px">请修正左侧数据后重新生成建议；系统不会在快照不一致或字段缺失时硬算。</p></div>`;
     return;
   }
-  let html=`<div class="card"><div class="row" style="justify-content:space-between">
-    <h2 style="margin:0">运行结果 ${statusBadge(d.status)}</h2>
-    <span class="muted" style="font-size:12px">${esc(d.task_id)} · 快照 ${esc(d.snapshot_at)} · ${d.duration_ms} ms</span></div>
-    <div class="row" style="margin-top:10px">${(d.registered_agents||[]).map(a=>`<span class="badge">${esc(a)}</span>`).join('')}
-    <span class="muted" style="font-size:12px">知识库：${d.kb_stats?.documents} 文档 / ${d.kb_stats?.chunks} 分块 · ${esc(d.kb_stats?.index)}</span></div></div>`;
-
-  for(const [sku,rep] of Object.entries(d.sku_reports||{})){
-    html+=`<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:12px">
-      <h3 style="margin:0">${esc(sku)} · 分诊结果 ${statusBadge(rep.sku_status)}</h3>
-      <span class="badge grey">汇合：${esc(rep.merge?.status)}</span></div>
-      <div class="grid g2">`;
-    for(const a of rep.agent_results){
-      const m=a.result?.metrics||{};
-      const metricLine=Object.entries(m).filter(([k])=>!['rules_hit','note','candidates','transfer_plan'].includes(k))
-        .slice(0,7).map(([k,v])=>`<div class="k">${esc(k)}</div><div>${esc(typeof v==='object'?JSON.stringify(v):v)}</div>`).join('');
-      html+=`<div class="agent"><div class="head"><span class="id">${esc(a.agent_id)} · ${esc((a.delegation?.target||'').split(' / ')[0])}</span>${statusBadge(a.status)}</div>
-        ${m.note?`<p style="font-size:12px;color:var(--muted);margin-bottom:8px">${esc(m.note)}</p>`:''}
-        <div class="kv">${metricLine}</div>
-        ${a.failure_reason?`<p style="font-size:12px;color:var(--bad);margin-top:6px">失败原因：${esc(a.failure_reason)}</p>`:''}
-        ${(a.rules_hit||[]).length?`<div style="margin-top:8px">${a.rules_hit.map(r=>`<span class="ref">${esc(r)}</span>`).join('')}</div>`:''}
-        ${(a.evidence_refs||[]).length?`<div style="margin-top:6px">证据：${a.evidence_refs.map(r=>`<span class="ref">${esc(r)}</span>`).join('')}</div>`:''}
-        ${(a.kb_citations||[]).length?`<div style="margin-top:6px">知识库：${a.kb_citations.map(c=>`<span class="cite" title="${esc(c.snippet)}">${esc(c.citation)}</span>`).join('')}</div>`:''}
-      </div>`;
-    }
-    html+=`</div>`;
-    const dr=rep.draft||{};
-    html+=`<div class="draft" style="margin-top:14px"><div class="row" style="justify-content:space-between">
-      <h4 style="margin:0;font-size:15px;color:var(--ink)">建议草稿：${esc(dr.action||'无')}</h4>
-      ${statusBadge(dr.status||'needs_review')}</div>
-      <p style="font-size:13px;margin-top:8px">${esc(dr.reason||'')}</p>
-      <div class="row" style="font-size:12.5px;gap:16px">
-        ${dr.transfer_qty!=null?`<span>邻店调拨：<b>${dr.transfer_qty}</b></span>`:''}
-        ${dr.purchase_qty!=null?`<span>本店补货：<b>${dr.purchase_qty}</b></span>`:''}
-        ${dr.gap_target!=null?`<span>目标缺口：<b>${dr.gap_target}</b></span>`:''}
-        ${(dr.transfer_plan||[]).length?`<span>调拨计划：${dr.transfer_plan.map(p=>`${esc(p.from_store)}×${p.qty}`).join(' + ')}</span>`:''}
-      </div></div>`;
-    html+=`</div>`;
+  const reps=Object.entries(report.sku_reports||{});
+  let transfer=0,purchase=0,manual=0,noact=0;
+  reps.forEach(([code,r])=>{
+    const d=r.draft||{};
+    if(d.action==='人工决策')manual++;
+    else if(d.action==='不动作')noact++;
+    else{transfer+=num(d.transfer_qty);purchase+=num(d.purchase_qty);}
+  });
+  let html=`<div class="card"><div class="card-head">
+      <h2>补货与调拨建议单（草稿）</h2>
+      <span class="small muted">${esc(report.task_id||taskId||'')} · ${esc(report.snapshot_at)}</span></div>
+    <div class="grid4">
+      <div class="kpi brand"><div class="n">${transfer}</div><div class="l">建议邻店调拨（件）</div></div>
+      <div class="kpi ok"><div class="n">${purchase}</div><div class="l">建议本店补货（件）</div></div>
+      <div class="kpi warn"><div class="n">${manual}</div><div class="l">需人工决策 SKU</div></div>
+      <div class="kpi"><div class="n">${noact}</div><div class="l">无需动作 SKU</div></div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn sec sm" id="btnExportDraft">导出建议单 CSV</button>
+      <button class="btn ghost sm" id="btnGoOrders">前往单据审批 →</button>
+      ${taskId?`<span class="small muted">任务已保存，可在「任务历史」回看</span>`:''}
+    </div></div>`;
+  html+=`<div class="card">`;
+  if(!reps.length)html+='<div class="empty">本次无 SKU 结果</div>';
+  for(const [code,r] of reps){
+    const d=r.draft||{},info=skuInfo(code);
+    const a1=(r.agent_results||[]).find(a=>a.agent_id==='A1')?.result?.metrics||{};
+    const a2=(r.agent_results||[]).find(a=>a.agent_id==='A2')?.result?.metrics||{};
+    const a3=(r.agent_results||[]).find(a=>a.agent_id==='A3')?.result?.metrics||{};
+    const a4=(r.agent_results||[]).find(a=>a.agent_id==='A4')?.result?.metrics||{};
+    const plan=d.transfer_plan||[],planMax=planSum(plan);
+    const cites=[...new Set((r.agent_results||[]).flatMap(a=>(a.kb_citations||[]).map(c=>c.citation)))];
+    const rulesHit=[...new Set((r.agent_results||[]).flatMap(a=>a.rules_hit||[]))];
+    html+=`<div class="proposal">
+      <div class="head"><div class="name">${esc(code)} · ${esc(info.name)}</div>${badge(d.action)}</div>
+      <div class="qty-row">
+        <span>邻店调拨：<b>${esc(d.transfer_qty??0)}</b> ${esc(info.unit)}
+          ${plan.length?`<span class="small muted">(${plan.map(p=>`${esc(p.from_store)}×${p.qty}`).join(' + ')})</span>`:''}</span>
+        <span>本店补货：<b>${esc(d.purchase_qty??0)}</b> ${esc(info.unit)}</span>
+        <span>目标缺口：<b>${esc(d.gap_target??0)}</b></span>
+      </div>
+      <div class="reason">${esc(d.reason||'')}</div>
+      <details style="margin-top:8px"><summary>查看测算依据（四路 Agent 指标与规则引用）</summary>
+        <div class="evidence">
+          <div class="kv">
+            <div class="k">A1 销售速度</div><div>日均 ${esc(a1.daily_avg??'—')} · 趋势 ${esc(a1.trend??'—')} · 安全需求 ${esc(a1.safety_demand??'—')} · 目标需求 ${esc(a1.target_demand??'—')}（有效 ${esc(a1.valid_days??'—')} 天）</div>
+            <div class="k">A2 本店现货</div><div>${esc(a2.onhand_qty??'—')}（货架 ${esc(a2.shelf??'—')} + 后仓 ${esc(a2.backroom??'—')}，不含在途）</div>
+            <div class="k">A3 在途货</div><div>按期 ${esc(a3.on_time_qty??'—')} · 延迟 ${esc(a3.delayed_qty??'—')} · 最早到货 ${esc(a3.earliest_eta??'—')}</div>
+            <div class="k">A4 邻店可调</div><div>合计 ${esc(a4.total_transferable??'—')} ${(a4.candidates||[]).map(c=>`· ${esc(c.store)} ${c.transferable_qty}`).join(' ')}</div>
+          </div>
+          <div style="margin-top:7px">${rulesHit.map(r=>`<span class="ref">${esc(r)}</span>`).join('')}
+            ${cites.map(c=>`<span class="ref cite">${esc(c)}</span>`).join('')}</div>
+        </div></details>
+      <div class="row no-print" style="margin-top:10px">
+        <button class="btn ok sm" data-act="open-confirm" data-sku="${esc(code)}">${d.action==='人工决策'?'记录人工处理':'确认并生成单据'}</button>
+        <button class="btn danger sm" data-act="reject" data-sku="${esc(code)}">驳回</button>
+      </div>
+      <div class="confirm-box" id="cf-${esc(code)}" style="display:none" data-planmax="${planMax}">
+        <div class="grid3">
+          <div class="field"><label>确认调拨数量（上限 ${planMax}）</label><input type="number" min="0" max="${planMax}" step="1" id="cqt-${esc(code)}" value="${esc(d.transfer_qty??0)}"></div>
+          <div class="field"><label>确认补货数量</label><input type="number" min="0" step="1" id="cpq-${esc(code)}" value="${esc(d.purchase_qty??0)}"></div>
+          <div class="field"><label>审批人</label><input type="text" id="cap-${esc(code)}" value="${planMax>0?'区域经理':'店长'}"></div>
+        </div>
+        <div class="field"><label>审批备注（可选）</label><input type="text" id="cno-${esc(code)}" placeholder="如：确认按建议执行 / 门店临时盘点后调整"></div>
+        <div class="row"><button class="btn ok sm" data-act="submit-confirm" data-sku="${esc(code)}">提交确认</button>
+          <button class="btn ghost sm" data-act="cancel-confirm" data-sku="${esc(code)}">取消</button>
+          <span class="small muted">确认后生成正式单据并记录审批人，不自动修改库存</span></div>
+      </div>
+    </div>`;
   }
-  const g=d.approval_gate||{};
-  html+=`<div class="card"><h3>人工确认闸门</h3>
-    <div class="gate"><div><b>${esc(g.gate)}</b><div>${esc(g.message)}</div>
-    <div style="margin-top:4px">审批人：${(g.approvers||[]).map(esc).join(' / ')} · 外部写操作：<b>${g.external_write_enabled?'开启':'关闭'}</b></div></div></div></div>`;
-  $('#resultArea').innerHTML=html;
+  html+=`<div class="alert-box warn"><b>人工确认闸门：</b>系统仅输出建议草稿，不自动改库存、不自动下采购单、不自动发起调拨。请由店长 / 区域经理核对后确认出单。</div></div>`;
+  pane.innerHTML=html;
+  $('#btnExportDraft')?.addEventListener('click',exportDraftCsv);
+  $('#btnGoOrders')?.addEventListener('click',()=>switchTab('orders'));
+  bindProposalButtons();
+}
+function bindProposalButtons(){
+  $$('[data-act]').forEach(btn=>btn.addEventListener('click',async()=>{
+    const code=btn.dataset.sku,act=btn.dataset.act,box=$('#cf-'+code),d=lastReport?.sku_reports?.[code]?.draft||{};
+    if(act==='open-confirm'&&box){box.style.display=box.style.display==='none'?'block':'none';return;}
+    if(act==='cancel-confirm'&&box){box.style.display='none';return;}
+    if(act==='reject'){
+      if(!lastTaskId){toast('请先点击「生成补货建议」保存任务再操作',true);return;}
+      await submitDecision(code,'reject',0,0,'','');return;
+    }
+    if(act==='submit-confirm'){
+      if(!lastTaskId){toast('请先点击「生成补货建议」保存任务再操作',true);return;}
+      const max=num(box.dataset.planmax);
+      let tq=num($('#cqt-'+code).value);
+      if(tq>max){toast(`调拨数量不能超过邻店可调上限 ${max}`,true);return;}
+      const pq=num($('#cpq-'+code).value);
+      await submitDecision(code,'confirm',tq,pq,$('#cap-'+code).value.trim(),$('#cno-'+code).value.trim());
+    }
+  }));
+}
+async function submitDecision(sku,decision,tq,pq,approver,note){
+  const d=lastReport?.sku_reports?.[sku]?.draft||{};
+  const payload={task_id:lastTaskId,sku,decision,transfer_qty:tq,purchase_qty:pq,
+    approver,note,reason:d.reason||'',transfer_plan:allocatePlan(d.transfer_plan||[],tq),target_store:ownStore()};
+  try{
+    const res=await api('/api/orders/confirm',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const ids=res.orders.map(o=>o.id).join('、');
+    toast(decision==='reject'?`已驳回 ${sku} 的建议`:`已生成单据：${ids}`);
+    boxClose(sku);
+    await refreshCounts();await loadOrders();await loadPending();
+  }catch(e){toast(e.message,true);}
+}
+function boxClose(sku){const b=$('#cf-'+sku);if(b)b.style.display='none';}
+
+function exportDraftCsv(){
+  if(!lastReport)return;
+  const rows=[['SKU','建议动作','邻店调拨数量','调拨来源计划','本店补货数量','目标缺口','原因','测算时间','快照时间']];
+  for(const [sku,r] of Object.entries(lastReport.sku_reports||{})){
+    const d=r.draft||{};
+    rows.push([sku,d.action||'',d.transfer_qty??0,(d.transfer_plan||[]).map(p=>`${p.from_store}×${p.qty}`).join(' + '),
+      d.purchase_qty??0,d.gap_target??0,d.reason||'',lastReport.task_id,lastReport.snapshot_at]);
+  }
+  const csv='\ufeff'+rows.map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  a.download='补货调拨建议单.csv';a.click();
 }
 
-function renderContract(c){
-  if(!c)return;
-  $('#contractArea').innerHTML=`<p><b>总体结果：</b>${statusBadge(c.passed?'ready':'rejected')}</p>
-    <table><thead><tr><th>校验项</th><th>结果</th><th>说明</th></tr></thead><tbody>
-    ${c.checks.map(x=>`<tr><td>${esc(x.name)}</td><td>${statusBadge(x.passed?'success':'failed')}</td><td>${esc(x.detail)}</td></tr>`).join('')}
-    </tbody></table><p class="muted" style="margin-top:10px;font-size:12px">委托六要素：${c.delegation_elements.map(esc).join(' · ')}</p>`;
+async function runPlan(){
+  const errs=validateForm();
+  if(errs.length){toast('数据校验未通过：'+errs[0],true);$('#formHint').textContent='校验失败：'+errs.join('；');return;}
+  const btn=$('#btnRun');btn.disabled=true;btn.textContent='测算中…';
+  try{
+    const res=await api('/api/plan',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({snapshot:snap,note:$('#fNote').value.trim()})});
+    renderResult(res.report,res.task_id,$('#fNote').value.trim());
+    $('#formHint').textContent=res.report.status==='rejected'?'契约校验拦截，请修正数据':'测算完成，请核对后确认出单';
+    await refreshCounts();
+  }catch(e){toast('运行失败：'+e.message,true);}
+  finally{btn.disabled=false;btn.textContent='生成补货建议 →';}
 }
 
-async function doKbSearch(q){
-  const res=await fetch('/api/kb/search?q='+encodeURIComponent(q)+'&top_k=6');
-  const d=await res.json();
-  $('#kbResults').innerHTML=d.results.length?d.results.map(h=>`<div class="hit">
-    <div class="h"><b>${esc(h.citation)} ${esc(h.section)}</b><span class="badge">score ${h.score}</span></div>
-    <div class="s">${esc(h.content.slice(0,220))}${h.content.length>220?'…':''}</div></div>`).join(''):'<div class="empty">未检索到相关条目</div>';
+async function refreshCounts(){
+  const d=await api('/api/orders');
+  $('#statPending').innerHTML=`待确认草稿：<b>${d.pending_drafts.length}</b>`;
+  $('#statOrders').innerHTML=`已生成单据：<b>${d.items.filter(o=>o.status==='confirmed'&&o.qty>0).length}</b>`;
+  $('#statStore').textContent='当前门店：'+ownStore();
 }
-async function loadKbDocs(){
-  const d=await (await fetch('/api/kb/documents')).json();
-  $('#statKb').textContent=d.total;
-  $('#kbDocs').innerHTML=d.documents.map(x=>`<div class="doc" data-q="${esc(x.title)}"><div class="t">${esc(x.title)}</div><div class="m">${esc(x.doc_id)} · ${esc(x.category)}</div></div>`).join('');
-  document.querySelectorAll('.doc').forEach(el=>el.addEventListener('click',()=>{$('#kbQuery').value=el.dataset.q;doKbSearch(el.dataset.q);}));
-  doKbSearch('促销日剔除');
+function pendingCard(p){
+  const plan=p.transfer_plan||[],max=planSum(plan);
+  return `<div class="proposal"><div class="head"><div class="name">${esc(p.sku)} · ${esc(skuInfo(p.sku).name)} ${badge(p.action)}</div>
+    <span class="small muted">${esc(p.task_id)} · ${esc(p.created_at)}</span></div>
+    <div class="qty-row"><span>调拨 <b>${p.transfer_qty}</b> ${plan.length?`(${plan.map(x=>`${esc(x.from_store)}×${x.qty}`).join(' + ')})`:''}</span>
+      <span>补货 <b>${p.purchase_qty}</b></span><span>目标缺口 <b>${p.gap_target}</b></span></div>
+    <div class="reason">${esc(p.reason)}</div>
+    <div class="confirm-box" id="pcf-${esc(p.task_id)}-${esc(p.sku)}" style="display:none" data-planmax="${max}" data-task="${esc(p.task_id)}">
+      <div class="grid3">
+        <div class="field"><label>确认调拨数量（上限 ${max}）</label><input type="number" min="0" max="${max}" id="pqt-${esc(p.task_id)}-${esc(p.sku)}" value="${p.transfer_qty}"></div>
+        <div class="field"><label>确认补货数量</label><input type="number" min="0" id="ppq-${esc(p.task_id)}-${esc(p.sku)}" value="${p.purchase_qty}"></div>
+        <div class="field"><label>审批人</label><input type="text" id="pap-${esc(p.task_id)}-${esc(p.sku)}" value="${max>0?'区域经理':'店长'}"></div>
+      </div>
+      <div class="field"><label>审批备注</label><input type="text" id="pno-${esc(p.task_id)}-${esc(p.sku)}"></div>
+      <div class="row"><button class="btn ok sm" data-pact="confirm" data-task="${esc(p.task_id)}" data-sku="${esc(p.sku)}" data-plan="${esc(JSON.stringify(plan))}" data-reason="${esc(p.reason)}">提交确认</button>
+        <button class="btn ghost sm" data-pact="cancel" data-task="${esc(p.task_id)}" data-sku="${esc(p.sku)}">取消</button></div>
+    </div>
+    <div class="row no-print" style="margin-top:9px">
+      <button class="btn ok sm" data-pact="open" data-task="${esc(p.task_id)}" data-sku="${esc(p.sku)}">确认出单</button>
+      <button class="btn danger sm" data-pact="reject" data-task="${esc(p.task_id)}" data-sku="${esc(p.sku)}" data-reason="${esc(p.reason)}">驳回</button>
+      <button class="btn ghost sm" data-pact="load" data-task="${esc(p.task_id)}">载入该任务数据</button>
+    </div></div>`;
+}
+async function loadPending(){
+  const d=await api('/api/orders');
+  $('#pendingArea').innerHTML=d.pending_drafts.length
+    ? d.pending_drafts.map(pendingCard).join('')
+    : '<div class="empty">当前没有待确认草稿。到「补货测算」生成建议后，会在这里等待人工确认。</div>';
+  $$('#pendingArea [data-pact]').forEach(b=>b.addEventListener('click',async()=>{
+    const act=b.dataset.pact,task=b.dataset.task,sku=b.dataset.sku;
+    const key=task+'-'+sku,box=$('#pcf-'+key);
+    if(act==='open'){box.style.display=box.style.display==='none'?'block':'none';return;}
+    if(act==='cancel'){box.style.display='none';return;}
+    if(act==='load'){await loadTaskIntoForm(task);return;}
+    if(act==='reject'){
+      await postPending(task,sku,'reject',0,0,'','',[]);return;
+    }
+    if(act==='confirm'){
+      const max=num(box.dataset.planmax),tq=num($('#pqt-'+key).value),pq=num($('#ppq-'+key).value);
+      if(tq>max){toast('调拨数量不能超过邻店可调上限 '+max,true);return;}
+      const plan=allocatePlan(JSON.parse(b.dataset.plan||'[]'),tq);
+      await postPending(task,sku,'confirm',tq,pq,$('#pap-'+key).value.trim(),$('#pno-'+key).value.trim(),plan,b.dataset.reason||'');
+    }
+  }));
+}
+async function postPending(task,sku,decision,tq,pq,approver,note,plan,reason=''){
+  try{
+    const res=await api('/api/orders/confirm',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({task_id:task,sku,decision,transfer_qty:tq,purchase_qty:pq,approver,note,reason,
+        transfer_plan:plan,target_store:ownStore()})});
+    toast(decision==='reject'?`已驳回 ${sku}`:`已生成单据：${res.orders.map(o=>o.id).join('、')}`);
+    await refreshCounts();await loadPending();await loadOrders();
+  }catch(e){toast(e.message,true);}
+}
+async function loadOrders(){
+  const d=await api('/api/orders?limit=200');
+  let items=d.items;
+  if(orderFilter==='调拨单'||orderFilter==='补货单'||orderFilter==='驳回'){
+    items=items.filter(o=>orderFilter==='驳回'?o.status==='rejected':o.order_type===orderFilter&&o.status==='confirmed');
+  }
+  $('#ordersArea').innerHTML=items.length?`<table><thead><tr>
+    <th>单号</th><th>类型</th><th>SKU</th><th>来源 / 调出</th><th>调入门店</th><th>数量</th><th>审批人</th><th>状态</th><th>时间</th><th>备注</th>
+    </tr></thead><tbody>${items.map(o=>`<tr>
+      <td><b>${esc(o.id)}</b><div class="small muted">${esc(o.task_id)}</div></td>
+      <td>${esc(o.order_type)}</td><td>${esc(o.sku)}<div class="small muted">${esc(o.sku_name)}</div></td>
+      <td>${esc(o.store_from_name||o.store_from||'—')}</td><td>${esc(o.store_to_name||o.store_to||'—')}</td>
+      <td><b>${o.qty}</b></td><td>${esc(o.approver)}</td>
+      <td>${o.status==='confirmed'?'<span class="badge ok">已确认</span>':'<span class="badge bad">已驳回</span>'}</td>
+      <td class="small">${esc(o.created_at)}</td><td class="small muted">${esc(o.note)}</td>
+    </tr>`).join('')}</tbody></table>`:'<div class="empty">暂无单据记录</div>';
 }
 
-async function runEval(){
-  $('#evalResults').innerHTML='<div class="empty">评估中…</div>';
-  const d=await (await fetch('/api/harness/evaluate',{method:'POST'})).json();
-  $('#evalResults').innerHTML=`<p><b>通过 ${d.passed}/${d.total}</b></p><table><thead><tr><th>场景</th><th>结果</th><th>状态</th><th>耗时</th><th>说明</th></tr></thead><tbody>
-    ${d.results.map(r=>`<tr><td>${esc(r.name)}</td><td>${statusBadge(r.passed?'success':'failed')}</td><td>${esc(r.status||'-')}</td><td>${r.duration_ms??'-'} ms</td><td>${esc(r.detail)}</td></tr>`).join('')}
-    </tbody></table>`;
+async function loadHistory(){
+  const d=await api('/api/tasks');
+  $('#historyArea').innerHTML=d.items.length?`<table><thead><tr>
+    <th>任务号</th><th>创建时间</th><th>门店</th><th>快照时间</th><th>SKU</th><th>状态</th><th>备注</th><th>操作</th>
+    </tr></thead><tbody>${d.items.map(t=>`<tr>
+      <td><b>${esc(t.id)}</b></td><td class="small">${esc(t.created_at)}</td><td>${esc(t.store)}</td>
+      <td class="small">${esc(t.snapshot_at)}</td><td>${(t.sku_list||[]).map(esc).join(', ')}</td>
+      <td>${badge(t.status)}</td><td class="small muted">${esc(t.note)}</td>
+      <td><div class="row"><button class="btn sec sm" data-hist="view" data-id="${esc(t.id)}">查看结果</button>
+      <button class="btn ghost sm" data-hist="edit" data-id="${esc(t.id)}">载入编辑</button></div></td>
+    </tr>`).join('')}</tbody></table>`:'<div class="empty">暂无测算任务</div>';
+  $$('#historyArea [data-hist]').forEach(b=>b.addEventListener('click',async()=>{
+    const t=await api('/api/tasks/'+encodeURIComponent(b.dataset.id));
+    if(b.dataset.hist==='edit'){await loadTaskIntoForm(t.id);switchTab('plan');toast('已载入任务 '+t.id+' 的数据');}
+    else{renderResult(t.report,t.id,t.note);switchTab('plan');}
+  }));
 }
-async function loadSpecs(){
-  const d=await (await fetch('/api/harness/specs')).json();
-  $('#specArea').innerHTML=`<table><thead><tr><th>ID</th><th>Agent</th><th>阶段</th><th>可读</th><th>只写</th><th>完成标准</th></tr></thead><tbody>
-    ${d.map(x=>`<tr><td><b>${esc(x.agent_id)}</b></td><td>${esc(x.name)}</td><td>${esc(x.stage)}</td><td>${esc(x.read.join(', '))}</td><td>${esc(x.write.join(', '))}</td><td>${esc(x.completion_criteria.join('；'))}</td></tr>`).join('')}
-    </tbody></table>`;
-}
-
-function boldLine(text){const i=text.indexOf('：');return i<0?`<p class="boldline">${esc(text)}</p>`:`<p class="boldline"><b>${esc(text.slice(0,i+1))}</b>${esc(text.slice(i+1))}</p>`;}
-function renderTeam(){
-  const blocks=[
-    ['组长（编排底座 + 子 Agent 1）',[
-      '销售速度测算 Agent：按近 7 天销量计算日均销售速度与变化趋势，剔除促销日异常波动，识别突然卖爆或滞销的 SKU，只输出速度指标与计算口径说明。',
-      'fanout-orchestrator Skill：并行扇出四路容量测算并按同一时间快照汇合，处理部分失败与人工降级，输出执行计划与汇合结果。',
-      'snapshot-contract-validator Skill：校验快照时间、SKU 编码、单位口径及委托六要素，阻止不同时间快照混算。',
-      'replenishment-audit-logger Skill：按路记录数据来源、快照时间、计算输入、建议结论与人工改判，支持全程追溯。',
-      'sales-velocity-estimator Skill：为销售速度测算 Agent 提供 7 日销量统计、促销日剔除、趋势识别与缺口估算能力。']],
-    ['成员 A（子 Agent 2）',[
-      '本店库存核查 Agent：核对货架与后仓现货数量，计算本店当前可用量，严格区分现货与在途库存，库存数据过期时标记「需盘点」。',
-      'stock-onhand-checker Skill：为本店库存核查 Agent 提供货架与后仓库存合并、现货可用量计算及过期数据检测能力。']],
-    ['成员 B（子 Agent 3）',[
-      '在途货追踪 Agent：追踪采购在途数量、预计到货日与物流状态，识别延期到货风险，在途货单独列示且不并入现货可用量。',
-      'inbound-transit-tracker Skill：为在途货追踪 Agent 提供在途单归集、预计到货日推算与延迟风险标记能力。']],
-    ['成员 C（子 Agent 4）',[
-      '邻店可调匹配 Agent：查询周边门店富余库存与可跨店调拨规则，筛选可调 SKU 及可调数量，邻店数据不可达时明确标记「未查到」。',
-      'neighbor-transfer-matcher Skill：为邻店可调匹配 Agent 提供周边门店富余库存筛选、调拨规则校验与可调清单生成能力。']],
-    ['成员 D（子 Agent 5）',[
-      '补货建议草稿 Agent：汇总销售速度、本店现货、在途货与邻店可调四路结论，给出「本店补货 / 邻店调拨 / 不动作」建议草稿，任一路失败时降级为人工决策。',
-      'replenishment-draft-composer Skill：为补货建议草稿 Agent 提供四路结果汇合、三选一建议生成、证据引用与失败降级输出能力。']]
-  ];
-  $('#teamArea').innerHTML='<div class="grid g2">'+blocks.map(([title,lines])=>`<div class="member"><h3>${esc(title)}</h3>${lines.map(boldLine).join('')}</div>`).join('')+'</div>';
+async function loadTaskIntoForm(taskId){
+  const t=await api('/api/tasks/'+encodeURIComponent(taskId));
+  snap=JSON.parse(JSON.stringify(t.snapshot));
+  hydratePromoFlags();
+  $('#fNote').value=t.note||'';
+  renderBasicFields();renderSkuChips();renderSkuPanels();syncJson();
 }
 
-async function loadPrompt(){
-  try{const d=await (await fetch('/api/prompt')).json();
-    $('#promptBox').innerHTML=`<pre>${esc(d.content)}</pre>`;
-  }catch(e){$('#promptBox').innerHTML='<div class="empty">提示词文档尚未生成</div>';}
+function renderMaster(){
+  $('#storeTable').innerHTML=`<table><thead><tr><th>编码</th><th>名称</th><th>角色</th><th>调拨组</th></tr></thead><tbody>
+    ${meta.stores.map(s=>`<tr><td><b>${esc(s.code)}</b></td><td>${esc(s.name)}</td>
+      <td>${s.role==='本店'?'<span class="badge">本店</span>':'<span class="badge grey">邻店</span>'}</td>
+      <td>${esc(s.transfer_group)}</td></tr>`).join('')}</tbody></table>`;
+  $('#skuTable').innerHTML=`<table><thead><tr><th>编码</th><th>名称</th><th>单位</th><th>分类</th><th>跨店调拨</th></tr></thead><tbody>
+    ${meta.skus.map(s=>`<tr><td><b>${esc(s.code)}</b></td><td>${esc(s.name)}</td><td>${esc(s.unit)}</td>
+      <td>${esc(s.category)}</td><td>${s.transferable?'<span class="badge ok">允许</span>':'<span class="badge warn">禁止</span>'}</td></tr>`).join('')}</tbody></table>`;
 }
 
-let allCatalog=[];
-async function loadCatalog(){
-  const d=await (await fetch('/api/catalog')).json();allCatalog=d.items;
-  $('#statCatalog').textContent=d.total;
-  const modes=[...new Set(d.items.map(x=>x.mode))];
-  $('#catMode').innerHTML='<option value="">全部模式</option>'+modes.map(m=>`<option>${esc(m)}</option>`).join('');
-  renderCatalog();
+async function reloadMeta(keepSnapshot=false){
+  const d=await api('/api/workbench/meta');
+  meta=d;
+  if(!keepSnapshot||!snap)snap=JSON.parse(JSON.stringify(d.default_snapshot));
+  else{
+    for(const code of snap.sku_list||[])ensureSku(code);
+  }
+  hydratePromoFlags();
+  renderBasicFields();renderSkuChips();renderSkuPanels();renderMaster();syncJson();
+  await refreshCounts();
 }
-function renderCatalog(){
-  const q=$('#catQ').value.toLowerCase(),mode=$('#catMode').value;
-  const items=allCatalog.filter(x=>(!q||(x.title+x.industry+x.background+x.pain).toLowerCase().includes(q))&&(!mode||x.mode===mode));
-  $('#catCount').textContent=`显示 ${items.length} / ${allCatalog.length}`;
-  $('#catItems').innerHTML=items.map(x=>`<div class="doc" style="cursor:default;${x.selected?'border-color:var(--brand);background:var(--brand-soft)':''}">
-    <div class="t">#${x.no} ${esc(x.title)} ${x.selected?'<span class="badge ok">已实现 MVP</span>':''}</div>
-    <div class="m">${esc(x.industry)} · ${esc(x.mode)} · 难度 ${x.difficulty} · ${esc(x.duration)}</div>
-    <div style="font-size:12px;color:var(--muted);margin-top:6px">${esc(x.background)}</div></div>`).join('');
+async function doRuleSearch(q){
+  const d=await api('/api/kb/search?q='+encodeURIComponent(q||'')+'&top_k=6');
+  $('#ruleHits').innerHTML=d.results.length?d.results.map(h=>`<div class="hit">
+    <div class="h"><b>${esc(h.title)} · ${esc(h.section)}</b><span class="badge">${esc(h.citation)}</span></div>
+    <div class="s">${esc(h.content)}</div></div>`).join(''):'<div class="empty">未检索到相关规则</div>';
+}
+async function loadRuleDocs(){
+  const d=await api('/api/kb/documents');
+  $('#ruleDocs').innerHTML=d.documents.map(x=>`<button class="ptab" data-q="${esc(x.title)}">${esc(x.title)}</button>`).join('');
+  $$('#ruleDocs .ptab').forEach(b=>b.addEventListener('click',()=>{$('#ruleQuery').value=b.dataset.q;doRuleSearch(b.dataset.q);}));
+  doRuleSearch('促销日剔除 人工确认 调拨规则');
 }
 
-$('#runBtn').addEventListener('click',runMvp);
-$('#resetBtn').addEventListener('click',()=>{$('#snapshotInput').value=JSON.stringify(activeScenario.snapshot,null,2);$('#resultArea').innerHTML='';});
-$('#kbBtn').addEventListener('click',()=>doKbSearch($('#kbQuery').value));
-$('#kbQuery').addEventListener('keydown',e=>{if(e.key==='Enter')doKbSearch(e.target.value);});
-$('#evalBtn').addEventListener('click',runEval);
-$('#catQ').addEventListener('input',renderCatalog);
-$('#catMode').addEventListener('change',renderCatalog);
+function switchTab(name){
+  $$('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));
+  $$('main section').forEach(s=>s.classList.toggle('active',s.id===name));
+  $('#orders').classList.remove('printing');
+  if(name==='orders'){loadPending();loadOrders();}
+  if(name==='history')loadHistory();
+  if(name==='rules'&&!$('#ruleDocs').innerHTML)loadRuleDocs();
+}
 
-(async()=>{
-  const [info,sc,kb]=await Promise.all([fetch('/api/project').then(r=>r.json()),fetch('/api/scenarios').then(r=>r.json()),fetch('/api/kb/documents').then(r=>r.json())]);
-  scenarios=sc;renderScenarios();
-  $('#statCatalog').textContent=info.catalog_total;$('#statKb').textContent=kb.total;
-  $('#oneLiner').textContent=info.one_liner;
-  await loadSpecs();
-})();
+$$('.tab').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
+$('#fStore').addEventListener('change',()=>{snap.target_store=$('#fStore').value;renderSkuPanels();syncJson();});
+$('#fSnapshotAt').addEventListener('input',()=>{snap.snapshot_at=$('#fSnapshotAt').value.trim();syncJson();});
+$('#fSafetyDays').addEventListener('input',()=>{snap.rules.safety_days=num($('#fSafetyDays').value);syncJson();});
+$('#fTargetDays').addEventListener('input',()=>{snap.rules.target_days=num($('#fTargetDays').value);syncJson();});
+$('#fTransferOnly').addEventListener('change',()=>{snap.rules.transferable_only=$('#fTransferOnly').checked;syncJson();});
+$('#btnValidate').addEventListener('click',()=>{const e=validateForm();toast(e.length?'校验未通过：'+e[0]:'数据校验通过，可以生成建议',!!e.length);$('#formHint').textContent=e.length?'校验失败：'+e.join('；'):'数据校验通过 · 可点击「生成补货建议」';});
+$('#btnRun').addEventListener('click',runPlan);
+$('#btnClearResult').addEventListener('click',()=>{lastReport=null;lastTaskId=null;renderResult(null);$('#formHint').textContent='已清空结果';});
+$('#btnLoadSample').addEventListener('click',async()=>{await reloadMeta(false);toast('已载入示例业务数据');});
+$('#btnOpenJson').addEventListener('click',()=>{$('#jsonWrap').open=true;$('#jsonInput').value=JSON.stringify(snap,null,2);});
+$('#btnApplyJson').addEventListener('click',()=>{
+  try{const parsed=JSON.parse($('#jsonInput').value);snap=parsed;hydratePromoFlags();renderBasicFields();renderSkuChips();renderSkuPanels();toast('JSON 已应用到表单');}
+  catch(e){toast('JSON 格式错误：'+e.message,true);}
+});
+$('#btnRefreshHistory').addEventListener('click',loadHistory);
+$('#btnRuleSearch').addEventListener('click',()=>doRuleSearch($('#ruleQuery').value));
+$('#ruleQuery').addEventListener('keydown',e=>{if(e.key==='Enter')doRuleSearch(e.target.value);});
+$$('#orderFilters .ptab').forEach(b=>b.addEventListener('click',()=>{
+  $$('#orderFilters .ptab').forEach(x=>x.classList.remove('active'));b.classList.add('active');orderFilter=b.dataset.kind;loadOrders();}));
+$('#btnPrint').addEventListener('click',()=>{$('#orders').classList.add('printing');window.print();setTimeout(()=>$('#orders').classList.remove('printing'),500);});
+
+$('#btnSaveStore').addEventListener('click',async()=>{
+  try{await api('/api/master/stores',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({code:$('#sCode').value,name:$('#sName').value,role:$('#sRole').value,transfer_group:$('#sGroup').value})});
+    toast('门店已保存');await reloadMeta(true);$('#sCode').value='';$('#sName').value='';}
+  catch(e){toast(e.message,true);}
+});
+$('#btnSaveSku').addEventListener('click',async()=>{
+  try{await api('/api/master/skus',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({code:$('#kCode').value,name:$('#kName').value,unit:$('#kUnit').value,
+      category:$('#kCat').value,transferable:$('#kTransfer').checked})});
+    toast('SKU 已保存');await reloadMeta(true);$('#kCode').value='';$('#kName').value='';}
+  catch(e){toast(e.message,true);}
+});
+
+(async()=>{try{await reloadMeta(false);await loadPending();await loadOrders();}catch(e){toast('初始化失败：'+e.message,true);}})();
 </script>
 </body>
 </html>

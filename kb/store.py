@@ -11,6 +11,7 @@ import json
 import math
 import re
 import sqlite3
+import threading
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
@@ -20,6 +21,14 @@ DOCS_DIR = ROOT / "documents"
 DEFAULT_DB = ROOT / "kb.sqlite3"
 
 STOP_CHARS = set(" \t\r\n，。；：、（）()《》「」『』【】[]{}·-—_/\\|,.;:!?！？\"")
+
+
+def _locked(fn):
+    """Serialize SQLite access across FastAPI worker threads."""
+    def wrapper(self, *args, **kwargs):
+        with self._lock:
+            return fn(self, *args, **kwargs)
+    return wrapper
 
 
 def _tokens(text: str) -> List[str]:
@@ -58,13 +67,14 @@ class KnowledgeBase:
         self.db_path = Path(db_path or DEFAULT_DB)
         self.docs_dir = Path(docs_dir or DOCS_DIR)
         self._conn: Optional[sqlite3.Connection] = None
+        self._lock = threading.RLock()
         self.ingest()
 
     @property
     def conn(self) -> sqlite3.Connection:
         if self._conn is None:
             self.db_path.parent.mkdir(parents=True, exist_ok=True)
-            self._conn = sqlite3.connect(str(self.db_path))
+            self._conn = sqlite3.connect(str(self.db_path), check_same_thread=False)
             self._conn.row_factory = sqlite3.Row
         return self._conn
 
@@ -122,6 +132,7 @@ class KnowledgeBase:
             sections.append((current, buffer))
         return title, category, [(sec, "\n".join(body)) for sec, body in sections]
 
+    @_locked
     def ingest(self) -> int:
         """(Re)build index from markdown documents. Returns number of chunks."""
         self._init_schema()
@@ -168,16 +179,19 @@ class KnowledgeBase:
         self.conn.commit()
         return len(chunks)
 
+    @_locked
     def documents(self) -> List[Dict[str, Any]]:
         cur = self.conn.cursor()
         cur.execute("SELECT DISTINCT doc_id, title, category FROM chunks ORDER BY doc_id")
         return [dict(r) for r in cur.fetchall()]
 
+    @_locked
     def chunks(self) -> List[Dict[str, Any]]:
         cur = self.conn.cursor()
         cur.execute("SELECT chunk_id, doc_id, title, category, section, content FROM chunks ORDER BY chunk_id")
         return [dict(r) for r in cur.fetchall()]
 
+    @_locked
     def search(self, query: str, top_k: int = 5) -> List[Dict[str, Any]]:
         """BM25-like retrieval over bigram/token postings with citation ids."""
         q_tokens = _tokens(query)

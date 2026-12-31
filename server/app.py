@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -17,6 +17,7 @@ from harness.evaluation import evaluate
 from harness.runner import get_agent_specs, run as harness_run
 from harness.scenarios import build_scenarios, get_scenario
 from kb.store import get_kb
+from server import workbench as wb
 
 ROOT = Path(__file__).resolve().parents[1]
 STATIC = Path(__file__).resolve().parent / "static"
@@ -41,6 +42,39 @@ class ContractRequest(BaseModel):
 class SearchRequest(BaseModel):
     q: str
     top_k: int = 5
+
+
+class PlanRequest(BaseModel):
+    snapshot: Dict[str, Any]
+    note: str = ""
+
+
+class OrderDecisionRequest(BaseModel):
+    task_id: str
+    sku: str
+    decision: str
+    transfer_qty: int = 0
+    purchase_qty: int = 0
+    approver: str = ""
+    note: str = ""
+    reason: str = ""
+    transfer_plan: Optional[List[Dict[str, Any]]] = None
+    target_store: str = ""
+
+
+class StoreRequest(BaseModel):
+    code: str
+    name: str
+    role: str = "邻店"
+    transfer_group: str = "SH-A"
+
+
+class SkuRequest(BaseModel):
+    code: str
+    name: str
+    unit: str = "件"
+    category: str = "普通商品"
+    transferable: bool = True
 
 
 def _catalog() -> List[Dict[str, Any]]:
@@ -182,6 +216,102 @@ def prompt_download() -> FileResponse:
         raise HTTPException(status_code=404, detail="docx 文档尚未生成")
     return FileResponse(str(PROMPT_DOCX), media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
                         filename=PROMPT_DOCX.name)
+
+
+# ---------------------------------------------------------------------------
+# Operational workbench APIs (business user flow)
+# ---------------------------------------------------------------------------
+
+@app.get("/api/workbench/meta")
+def workbench_meta() -> Dict[str, Any]:
+    wb.init_db()
+    return {
+        "stores": wb.stores(),
+        "skus": wb.skus(),
+        "default_rules": wb.default_rules(),
+        "default_snapshot": wb.default_snapshot(),
+        "server_time": wb.now_iso(),
+        "pending_drafts": len(wb.pending_drafts()),
+        "confirmed_orders": len([o for o in wb.list_orders(limit=1000) if o["status"] == "confirmed"]),
+    }
+
+
+@app.post("/api/master/stores")
+def save_store(req: StoreRequest) -> Dict[str, Any]:
+    try:
+        return wb.upsert_store(req.code, req.name, req.role, req.transfer_group)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/master/skus")
+def save_sku(req: SkuRequest) -> Dict[str, Any]:
+    try:
+        return wb.upsert_sku(req.code, req.name, req.unit, req.category, req.transferable)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/plan")
+def create_plan(req: PlanRequest) -> Dict[str, Any]:
+    """Run the five-agent calculation on a business snapshot and persist the task."""
+    try:
+        report = harness_run(req.snapshot, audit_path=None)
+    except Exception as exc:  # noqa: BLE001 - structured rejection
+        report = {
+            "status": "rejected",
+            "stage": "contract_guard",
+            "error": str(exc),
+            "contract": check_contract(req.snapshot),
+            "approval_gate": {"gate": "BLOCKED", "external_write_enabled": False},
+        }
+    task_id = wb.save_task(req.snapshot, report, req.note)
+    report["task_id"] = task_id
+    return {"task_id": task_id, "created_at": wb.now_iso(), "report": report}
+
+
+@app.get("/api/tasks")
+def list_tasks(limit: int = 30) -> Dict[str, Any]:
+    items = wb.list_tasks(limit=limit)
+    return {"total": len(items), "items": items}
+
+
+@app.get("/api/tasks/{task_id}")
+def get_task(task_id: str) -> Dict[str, Any]:
+    item = wb.get_task(task_id)
+    if not item:
+        raise HTTPException(status_code=404, detail="任务不存在")
+    return item
+
+
+@app.post("/api/orders/confirm")
+def confirm_order(req: OrderDecisionRequest) -> Dict[str, Any]:
+    try:
+        orders = wb.decide_order(
+            task_id=req.task_id, sku=req.sku, decision=req.decision,
+            transfer_qty=req.transfer_qty, purchase_qty=req.purchase_qty,
+            approver=req.approver, note=req.note, reason=req.reason,
+            transfer_plan=req.transfer_plan, target_store=req.target_store,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"orders": orders, "pending_drafts": len(wb.pending_drafts())}
+
+
+@app.get("/api/orders")
+def list_orders(status: str = "", limit: int = 100) -> Dict[str, Any]:
+    items = wb.list_orders(status=status, limit=limit)
+    return {"total": len(items), "items": items, "pending_drafts": wb.pending_drafts()}
+
+
+@app.get("/api/orders/export")
+def export_orders(kind: str = "all") -> Response:
+    content = wb.orders_csv(kind)
+    return Response(
+        content=content.encode("utf-8"),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="replenishment-orders.csv"'},
+    )
 
 
 if __name__ == "__main__":
