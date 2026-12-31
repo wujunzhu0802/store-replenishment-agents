@@ -44,7 +44,7 @@ python main.py --snapshot data/sample_snapshot.json
 
 ## 仓库状态
 
-分阶段交付中：
+已按成员顺序分 5 次提交完成全部实现：
 
 - [x] 组长：编排底座 3 个 Skill + A1 销售速度测算 Agent 与 Skill
 - [x] 成员 A：本店库存核查 Agent 与 Skill
