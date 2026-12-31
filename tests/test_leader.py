@@ -107,14 +107,17 @@ class OrchestratorTests(unittest.TestCase):
 
 
 class RunnerTests(unittest.TestCase):
-    def test_leader_stage_only(self):
+    def test_a1_result_in_runner(self):
         snapshot = load_snapshot(SAMPLE)
         report = runner.run(snapshot, audit_path=None)
         self.assertEqual(report["status"], "partial")
-        self.assertEqual(report["registered_agents"], ["A1"])
-        self.assertEqual(report["pending_agents"], ["A2", "A3", "A4", "A5"])
-        a1 = report["sku_reports"]["SKU-1001"]["agent_results"][0]
-        self.assertEqual(a1["agent_id"], "A1")
+        self.assertIn("A1", report["registered_agents"])
+        self.assertNotIn("A1", report["pending_agents"])
+        results = {
+            item["agent_id"]: item
+            for item in report["sku_reports"]["SKU-1001"]["agent_results"]
+        }
+        a1 = results["A1"]
         self.assertEqual(a1["status"], "success")
         self.assertEqual(a1["result"]["metrics"]["daily_avg"], 18.0)
 

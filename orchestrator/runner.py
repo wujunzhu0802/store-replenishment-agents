@@ -23,6 +23,13 @@ AGENT_SPECS: Dict[str, Dict[str, Any]] = {
         "expected_output": "日均销量、趋势标签、预测缺口与计算口径",
         "completion_criteria": ["口径写清", "有效天数不足时标记 needs_review"],
     },
+    "A2": {
+        "name": "本店库存核查 Agent",
+        "read": ["onhand_stock", "rules"],
+        "write": ["可用量卡"],
+        "expected_output": "货架与后仓现货可用量、过期标记与盘点提示",
+        "completion_criteria": ["现货与在途分开", "过期数据标记需盘点"],
+    },
 }
 
 AGENT_RUNNERS: Dict[str, Callable[[Delegation, Dict[str, Any]], AgentResult]] = {}
@@ -37,10 +44,12 @@ def register_agent(
     AGENT_SPECS[agent_id] = spec
 
 
-# Register team lead's agent first.
+# Register agents in member order.
 from agents.sales_velocity.agent import AGENT_ID as A1_ID, run as a1_run  # noqa: E402
+from agents.onhand_stock.agent import AGENT_ID as A2_ID, run as a2_run  # noqa: E402
 
 register_agent(A1_ID, a1_run, AGENT_SPECS[A1_ID])
+register_agent(A2_ID, a2_run, AGENT_SPECS[A2_ID])
 
 
 def _make_task_id(snapshot_at: str) -> str:
