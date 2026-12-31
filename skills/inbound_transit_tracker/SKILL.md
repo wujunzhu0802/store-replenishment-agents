@@ -1,6 +1,6 @@
 ---
 name: inbound-transit-tracker
-owner: 成员 B
+owner: 成员 B（王星童）
 description: 为在途货追踪 Agent 提供在途单归集、预计到货日推算与延迟风险标记能力。
 input: 在途数据
 output: 在途清单与风险

@@ -1,6 +1,6 @@
 ---
 name: neighbor-transfer-matcher
-owner: 成员 C
+owner: 成员 C（雷施佳）
 description: 为邻店可调匹配 Agent 提供周边门店富余库存筛选、调拨规则校验与可调清单生成能力。
 input: 邻店快照 + 规则
 output: 可调清单

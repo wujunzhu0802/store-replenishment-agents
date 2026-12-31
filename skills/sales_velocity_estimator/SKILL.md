@@ -1,6 +1,6 @@
 ---
 name: sales-velocity-estimator
-owner: 组长
+owner: 组长（吴君竹）
 description: 为销售速度测算 Agent 提供 7 日销量统计、促销日剔除、趋势识别与缺口估算能力。
 input: 销售流水
 output: 速度指标与趋势

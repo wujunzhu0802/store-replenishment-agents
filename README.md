@@ -14,11 +14,11 @@
 
 | 成员 | 子 Agent | 主要职责 | 专属 Skill |
 |---|---|---|---|
-| 组长 | 销售速度测算 Agent | 按近 7 天销量算日均速度和趋势，识别卖爆或滞销 | `sales-velocity-estimator` |
-| 成员 A | 本店库存核查 Agent | 核对货架与后仓可用量，区分现货与在途 | `stock-onhand-checker` |
-| 成员 B | 在途货追踪 Agent | 追踪采购在途、预计到货和延迟风险 | `inbound-transit-tracker` |
-| 成员 C | 邻店可调匹配 Agent | 查周边门店富余库存，筛选可跨店调拨 SKU | `neighbor-transfer-matcher` |
-| 成员 D | 补货建议草稿 Agent | 汇总四路结果，给出「本店补货 / 邻店调拨 / 不动作」草稿 | `replenishment-draft-composer` |
+| 组长：吴君竹 | 销售速度测算 Agent | 按近 7 天销量算日均速度和趋势，识别卖爆或滞销 | `sales-velocity-estimator` |
+| 成员 A：季茹意 | 本店库存核查 Agent | 核对货架与后仓可用量，区分现货与在途 | `stock-onhand-checker` |
+| 成员 B：王星童 | 在途货追踪 Agent | 追踪采购在途、预计到货和延迟风险 | `inbound-transit-tracker` |
+| 成员 C：雷施佳 | 邻店可调匹配 Agent | 查周边门店富余库存，筛选可跨店调拨 SKU | `neighbor-transfer-matcher` |
+| 成员 D：张诗卉 | 补货建议草稿 Agent | 汇总四路结果，给出「本店补货 / 邻店调拨 / 不动作」草稿 | `replenishment-draft-composer` |
 
 组长另外负责 3 个底座 Skill：`fanout-orchestrator`、`snapshot-contract-validator`、`replenishment-audit-logger`。
 
@@ -70,8 +70,8 @@ python main.py --snapshot data/sample_snapshot.json
 
 已按成员顺序分 5 次提交完成全部实现：
 
-- [x] 组长：编排底座 3 个 Skill + A1 销售速度测算 Agent 与 Skill
-- [x] 成员 A：本店库存核查 Agent 与 Skill
-- [x] 成员 B：在途货追踪 Agent 与 Skill
-- [x] 成员 C：邻店可调匹配 Agent 与 Skill
-- [x] 成员 D：补货建议草稿 Agent 与 Skill
+- [x] 组长（吴君竹，9f71e44）：编排底座 3 个 Skill + A1 销售速度测算 Agent 与 Skill
+- [x] 成员 A（季茹意，3c982b6）：本店库存核查 Agent 与 Skill
+- [x] 成员 B（王星童，78d55e6）：在途货追踪 Agent 与 Skill
+- [x] 成员 C（雷施佳，52a03cb）：邻店可调匹配 Agent 与 Skill
+- [x] 成员 D（张诗卉，012cc4e）：补货建议草稿 Agent 与 Skill

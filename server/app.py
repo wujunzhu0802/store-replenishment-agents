@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, Header, HTTPException
 from fastapi.responses import FileResponse, HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -17,6 +17,7 @@ from harness.evaluation import evaluate
 from harness.runner import get_agent_specs, run as harness_run
 from harness.scenarios import build_scenarios, get_scenario
 from kb.store import get_kb
+from server import auth
 from server import workbench as wb
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -77,6 +78,18 @@ class SkuRequest(BaseModel):
     transferable: bool = True
 
 
+class LoginRequest(BaseModel):
+    username: str
+    password: str
+
+
+def _require_bearer_if_present(authorization: Optional[str]) -> None:
+    """Validate a token when supplied, while keeping legacy unauthenticated calls working."""
+    token = auth.bearer_token(authorization)
+    if token is not None and auth.verify(token) is None:
+        raise HTTPException(status_code=401, detail="登录状态已失效，请重新登录")
+
+
 def _catalog() -> List[Dict[str, Any]]:
     with CATALOG_PATH.open("r", encoding="utf-8") as fh:
         return json.load(fh)
@@ -85,6 +98,33 @@ def _catalog() -> List[Dict[str, Any]]:
 @app.get("/", response_class=HTMLResponse)
 def index() -> FileResponse:
     return FileResponse(str(STATIC / "index.html"))
+
+
+@app.get("/api/auth/demo-accounts")
+def auth_demo_accounts() -> Dict[str, Any]:
+    return auth.demo_accounts()
+
+
+@app.post("/api/auth/login")
+def auth_login(req: LoginRequest) -> Dict[str, Any]:
+    result = auth.login(req.username, req.password)
+    if not result:
+        raise HTTPException(status_code=401, detail="账号或密码错误，请核对后重试")
+    return result
+
+
+@app.get("/api/auth/me")
+def auth_me(authorization: Optional[str] = Header(default=None)) -> Dict[str, Any]:
+    user = auth.verify(auth.bearer_token(authorization))
+    if not user:
+        raise HTTPException(status_code=401, detail="未登录或登录已过期")
+    return {"user": user}
+
+
+@app.post("/api/auth/logout")
+def auth_logout(authorization: Optional[str] = Header(default=None)) -> Dict[str, Any]:
+    auth.logout(auth.bearer_token(authorization))
+    return {"ok": True}
 
 
 @app.get("/api/health")
@@ -237,7 +277,8 @@ def workbench_meta() -> Dict[str, Any]:
 
 
 @app.post("/api/master/stores")
-def save_store(req: StoreRequest) -> Dict[str, Any]:
+def save_store(req: StoreRequest, authorization: Optional[str] = Header(default=None)) -> Dict[str, Any]:
+    _require_bearer_if_present(authorization)
     try:
         return wb.upsert_store(req.code, req.name, req.role, req.transfer_group)
     except ValueError as exc:
@@ -245,7 +286,8 @@ def save_store(req: StoreRequest) -> Dict[str, Any]:
 
 
 @app.post("/api/master/skus")
-def save_sku(req: SkuRequest) -> Dict[str, Any]:
+def save_sku(req: SkuRequest, authorization: Optional[str] = Header(default=None)) -> Dict[str, Any]:
+    _require_bearer_if_present(authorization)
     try:
         return wb.upsert_sku(req.code, req.name, req.unit, req.category, req.transferable)
     except ValueError as exc:
@@ -253,8 +295,9 @@ def save_sku(req: SkuRequest) -> Dict[str, Any]:
 
 
 @app.post("/api/plan")
-def create_plan(req: PlanRequest) -> Dict[str, Any]:
+def create_plan(req: PlanRequest, authorization: Optional[str] = Header(default=None)) -> Dict[str, Any]:
     """Run the five-agent calculation on a business snapshot and persist the task."""
+    _require_bearer_if_present(authorization)
     try:
         report = harness_run(req.snapshot, audit_path=None)
     except Exception as exc:  # noqa: BLE001 - structured rejection
@@ -285,7 +328,8 @@ def get_task(task_id: str) -> Dict[str, Any]:
 
 
 @app.post("/api/orders/confirm")
-def confirm_order(req: OrderDecisionRequest) -> Dict[str, Any]:
+def confirm_order(req: OrderDecisionRequest, authorization: Optional[str] = Header(default=None)) -> Dict[str, Any]:
+    _require_bearer_if_present(authorization)
     try:
         orders = wb.decide_order(
             task_id=req.task_id, sku=req.sku, decision=req.decision,

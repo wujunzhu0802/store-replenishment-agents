@@ -1,6 +1,6 @@
 ---
 name: snapshot-contract-validator
-owner: 组长
+owner: 组长（吴君竹）
 description: 校验快照时间、SKU 编码、单位口径及委托六要素，阻止不同时间快照混算。
 input: 委托单与快照元数据
 output: 校验结果

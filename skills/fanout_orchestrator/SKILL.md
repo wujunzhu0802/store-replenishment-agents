@@ -1,6 +1,6 @@
 ---
 name: fanout-orchestrator
-owner: 组长
+owner: 组长（吴君竹）
 description: 并行扇出四路容量测算并按同一时间快照汇合，处理部分失败与人工降级，输出执行计划与汇合结果。
 input: 补货任务与已注册 Agent 清单
 output: 执行计划与汇合结果

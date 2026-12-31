@@ -1,6 +1,6 @@
 ---
 name: replenishment-audit-logger
-owner: 组长
+owner: 组长（吴君竹）
 description: 按路记录数据来源、快照时间、计算输入、建议结论与人工改判，支持全程追溯。
 input: 执行轨迹
 output: 审计记录

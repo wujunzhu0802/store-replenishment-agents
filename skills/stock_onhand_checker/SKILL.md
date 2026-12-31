@@ -1,6 +1,6 @@
 ---
 name: stock-onhand-checker
-owner: 成员 A
+owner: 成员 A（季茹意）
 description: 为本店库存核查 Agent 提供货架与后仓库存合并、现货可用量计算及过期数据检测能力。
 input: 库存快照
 output: 可用量与盘点提示

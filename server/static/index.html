@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>门店补货与库存调拨工作台</title>
+<title>门店补货与库存调拨系统 · 工作台</title>
 <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
 <style>
 :root{
@@ -16,6 +16,65 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
 a{color:var(--brand);text-decoration:none}
 button,input,select,textarea{font:inherit}
+.hidden{display:none!important}
+
+/* ---------------- Login screen ---------------- */
+#loginView{position:fixed;inset:0;z-index:120;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);background:#fff}
+.login-hero{background:linear-gradient(155deg,#0f2a63 0%,#1d4ed8 58%,#3b82f6 100%);color:#fff;padding:46px 52px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
+.login-hero::before,.login-hero::after{content:"";position:absolute;border-radius:50%;border:1px solid rgba(255,255,255,.14);pointer-events:none}
+.login-hero::before{width:460px;height:460px;right:-150px;top:-160px;background:rgba(255,255,255,.05)}
+.login-hero::after{width:300px;height:300px;left:-110px;bottom:-120px;background:rgba(255,255,255,.04)}
+.hero-inner{position:relative;z-index:1}
+.hero-brand{display:flex;align-items:center;gap:13px;margin-bottom:52px}
+.hero-logo{width:46px;height:46px;border-radius:12px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.3);display:grid;place-items:center;font-weight:800;font-size:16px;letter-spacing:-.5px}
+.hero-brand b{font-size:18px;display:block;letter-spacing:.2px}
+.hero-brand span{font-size:11.5px;opacity:.78}
+.hero-title{font-size:34px;line-height:1.3;font-weight:800;letter-spacing:-.8px;margin:0 0 14px}
+.hero-sub{font-size:14.5px;opacity:.86;max-width:460px;margin:0 0 34px}
+.hero-flow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:510px}
+.hero-step{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:11px;padding:13px 15px}
+.hero-step .n{font-size:11px;font-weight:800;opacity:.72;letter-spacing:1px}
+.hero-step .t{font-size:14px;font-weight:700;margin-top:3px}
+.hero-step .d{font-size:11.5px;opacity:.75;margin-top:2px}
+.hero-foot{position:relative;z-index:1;font-size:11.5px;opacity:.7;display:flex;gap:16px;flex-wrap:wrap}
+.login-form-wrap{display:flex;align-items:center;justify-content:center;padding:36px 26px;overflow-y:auto}
+.login-card{width:100%;max-width:416px}
+.login-card .kicker{font-size:11.5px;font-weight:800;color:var(--brand);letter-spacing:1.2px;text-transform:uppercase}
+.login-card h2{font-size:26px;margin:6px 0 6px;letter-spacing:-.4px}
+.login-card .lead{color:var(--muted);font-size:13px;margin:0 0 24px}
+.login-field{margin-bottom:14px}
+.login-field label{display:block;font-size:12.5px;font-weight:700;margin-bottom:6px;color:#334155}
+.login-input{position:relative}
+.login-input input{width:100%;height:44px;border:1px solid var(--line2);border-radius:10px;padding:0 38px 0 13px;background:#fff;color:var(--ink);outline:none;font-size:14px;transition:border-color .15s,box-shadow .15s}
+.login-input input:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+.login-input .ico{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:13px;font-weight:800;pointer-events:none}
+.login-input input.has-ico{padding-left:36px}
+.pw-toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:var(--muted);font-size:12px;cursor:pointer;padding:5px 7px;border-radius:6px}
+.pw-toggle:hover{color:var(--brand);background:var(--brand-soft)}
+.login-row{display:flex;align-items:center;justify-content:space-between;margin:2px 0 18px;font-size:12.5px;color:var(--muted)}
+.login-row label{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.login-row input{width:15px;height:15px;accent-color:var(--brand);margin:0}
+.btn-login{width:100%;height:46px;border:0;border-radius:10px;background:var(--brand);color:#fff;font-size:15px;font-weight:800;cursor:pointer;letter-spacing:2px;box-shadow:0 6px 16px rgba(37,99,235,.24)}
+.btn-login:hover{background:var(--brand-dark)}
+.btn-login:disabled{opacity:.6;cursor:not-allowed}
+.login-err{display:none;margin-top:12px;padding:9px 12px;border-radius:8px;background:var(--bad-soft);border:1px solid #f3c3c3;color:#991b1b;font-size:12.5px}
+.demo-box{margin-top:24px;border-top:1px solid var(--line);padding-top:18px}
+.demo-box .dh{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.demo-box .dh b{font-size:12.5px;color:#334155}
+.demo-box .dh span{font-size:11.5px;color:var(--muted)}
+.demo-acct{width:100%;display:flex;align-items:center;gap:10px;text-align:left;border:1px solid var(--line);background:#f8fafc;border-radius:9px;padding:9px 11px;margin-bottom:8px;cursor:pointer;transition:border-color .15s,background .15s}
+.demo-acct:hover{border-color:var(--brand);background:var(--brand-soft)}
+.da-avatar{width:32px;height:32px;border-radius:8px;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:800;font-size:13px;flex:none}
+.da-info{flex:1;min-width:0}
+.da-info b{display:block;font-size:12.5px;color:var(--ink)}
+.da-info small{display:block;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.da-fill{font-size:11.5px;font-weight:700;color:var(--brand);border:1px solid #c9dcff;border-radius:6px;padding:2px 7px;flex:none}
+.login-tip{font-size:11.5px;color:var(--muted);margin-top:12px;text-align:center}
+@media(max-width:920px){#loginView{grid-template-columns:1fr}.login-hero{padding:28px 26px}.hero-brand{margin-bottom:22px}.hero-title{font-size:24px}.hero-flow{display:none}.login-form-wrap{padding:24px 20px}}
+
+/* ---------------- Workbench ---------------- */
+#appView{display:none}
+#appView.app-visible{display:block}
 .topbar{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:30}
 .topbar-in{max-width:1480px;margin:auto;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:11px}
@@ -27,10 +86,17 @@ button,input,select,textarea{font:inherit}
 .chip-stat b{color:var(--ink)}
 .chip-stat.alert{background:var(--warn-soft);color:#92400e;border-color:#f6d8a8}
 .chip-stat.alert b{color:#92400e}
+.user-box{display:flex;align-items:center;gap:9px;border-left:1px solid var(--line);padding-left:12px}
+.user-avatar{width:33px;height:33px;border-radius:50%;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center;font-weight:800;font-size:14px}
+.user-name{font-size:12.5px;font-weight:700;line-height:1.25}
+.user-role{font-size:11px;color:var(--muted);line-height:1.25}
 .tabs{max-width:1480px;margin:auto;padding:0 24px;display:flex;gap:2px;overflow-x:auto}
-.tab{border:0;background:transparent;padding:11px 16px;cursor:pointer;color:var(--muted);font-weight:600;font-size:13.5px;white-space:nowrap;border-bottom:2px solid transparent}
+.tab{border:0;background:transparent;padding:11px 15px;cursor:pointer;color:var(--muted);font-weight:600;font-size:13.5px;white-space:nowrap;border-bottom:2px solid transparent;display:inline-flex;align-items:center;gap:7px}
 .tab:hover{color:var(--brand)}
 .tab.active{color:var(--brand);border-bottom-color:var(--brand)}
+.tab-num{width:17px;height:17px;border-radius:5px;background:#eef2f7;color:var(--muted);display:grid;place-items:center;font-size:10.5px;font-weight:800}
+.tab.active .tab-num{background:var(--brand);color:#fff}
+.tab-badge{background:var(--bad);color:#fff;font-size:10px;font-weight:800;border-radius:999px;padding:1px 6px;line-height:1.5}
 main{max-width:1480px;margin:18px auto 60px;padding:0 24px}
 section{display:none}section.active{display:block}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 20px}
@@ -41,6 +107,11 @@ h2{font-size:17px;letter-spacing:-.2px}
 h3{font-size:14.5px}
 h4{font-size:12.5px;color:var(--muted);margin:0 0 6px;font-weight:700}
 p{margin:0 0 8px}
+.page-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.page-head .ph-left{display:flex;align-items:center;gap:12px}
+.ph-icon{width:38px;height:38px;border-radius:10px;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center;font-size:16px;font-weight:800;flex:none}
+.page-head h2{font-size:19px;margin:0}
+.page-head p{margin:2px 0 0;color:var(--muted);font-size:12.5px}
 .muted{color:var(--muted)}
 .small{font-size:12px}
 .steps{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:16px;font-size:12px;color:var(--muted)}
@@ -55,7 +126,7 @@ p{margin:0 0 8px}
 @media(max-width:760px){.grid2,.grid3,.grid4{grid-template-columns:1fr}}
 .field{margin-bottom:10px}
 .field label{display:block;font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:4px}
-input[type=text],input[type=number],input[type=date],input[type=datetime-local],select,textarea{
+input[type=text],input[type=password],input[type=number],input[type=date],input[type=datetime-local],select,textarea{
   width:100%;border:1px solid var(--line2);border-radius:8px;padding:7px 10px;background:#fff;color:var(--ink);outline:none;min-height:34px}
 input:focus,select:focus,textarea:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
 textarea{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;min-height:200px;resize:vertical}
@@ -128,6 +199,30 @@ td input[type=checkbox]{width:14px;height:14px;accent-color:var(--brand)}
 .toast.err{background:#b91c1c}
 .footer{text-align:center;color:var(--muted);font-size:11.5px;padding:22px}
 details summary{cursor:pointer;font-weight:700;font-size:12.5px;color:var(--brand);padding:4px 0}
+
+/* ---------------- Overview ---------------- */
+.hero-banner{background:linear-gradient(120deg,#17336f 0%,#1d4ed8 62%,#3b82f6 100%);color:#fff;border-radius:14px;padding:22px 26px;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.hero-banner h2{font-size:21px;margin:0 0 4px;color:#fff}
+.hero-banner p{margin:0;font-size:12.5px;opacity:.86}
+.hero-banner .hdate{font-size:12px;opacity:.8;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.2);padding:5px 11px;border-radius:999px}
+.flow-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media(max-width:900px){.flow-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.flow-grid{grid-template-columns:1fr}}
+.flow-card{border:1px solid var(--line);border-radius:11px;padding:14px;background:#fff;display:flex;flex-direction:column;gap:6px}
+.flow-card .fn{font-size:11px;font-weight:800;color:var(--brand);letter-spacing:.8px}
+.flow-card .ft{font-size:14px;font-weight:800}
+.flow-card .fd{font-size:12px;color:var(--muted);flex:1}
+.nav-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media(max-width:1000px){.nav-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.nav-grid{grid-template-columns:1fr}}
+.nav-card{border:1px solid var(--line);border-radius:11px;background:#fff;padding:15px;cursor:pointer;transition:border-color .15s,box-shadow .15s,transform .15s;text-align:left;display:flex;flex-direction:column;gap:6px}
+.nav-card:hover{border-color:var(--brand);box-shadow:0 6px 18px rgba(37,99,235,.1);transform:translateY(-1px)}
+.nav-card .nc-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.nav-card .nc-icon{width:34px;height:34px;border-radius:9px;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center;font-weight:800;font-size:14px}
+.nav-card .nc-title{font-size:14.5px;font-weight:800;margin-top:3px}
+.nav-card .nc-desc{font-size:12px;color:var(--muted);flex:1}
+.nav-card .nc-go{font-size:12px;font-weight:700;color:var(--brand);margin-top:2px}
+.perm-list{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 @media print{
   .topbar,.toast,.no-print,.btn{display:none!important}
   body{background:#fff}main{margin:0;padding:0;max-width:none}
@@ -137,6 +232,55 @@ details summary{cursor:pointer;font-weight:700;font-size:12.5px;color:var(--bran
 </style>
 </head>
 <body>
+
+<!-- ============ 登录演示界面 ============ -->
+<div id="loginView">
+  <div class="login-hero">
+    <div class="hero-inner">
+      <div class="hero-brand"><div class="hero-logo">补调</div><div><b>门店补货与库存调拨系统</b><span>多智能体辅助决策平台 · 演示环境</span></div></div>
+      <h1 class="hero-title">让补货决策有据可依，<br>让每一张单据都经人工确认</h1>
+      <p class="hero-sub">并行汇总销售速度、本店现货、采购在途与邻店可调库存，自动生成调拨与补货建议草稿，由店长 / 区域经理核对后出单。</p>
+      <div class="hero-flow">
+        <div class="hero-step"><div class="n">STEP 01</div><div class="t">录入业务快照</div><div class="d">近 7 日销量、现货、在途与邻店库存</div></div>
+        <div class="hero-step"><div class="n">STEP 02</div><div class="t">五路智能测算</div><div class="d">并行分析并给出调拨 / 补货建议</div></div>
+        <div class="hero-step"><div class="n">STEP 03</div><div class="t">人工审核确认</div><div class="d">可调整数量、审批人或驳回</div></div>
+        <div class="hero-step"><div class="n">STEP 04</div><div class="t">正式单据留痕</div><div class="d">调拨单 / 补货单归档，支持导出打印</div></div>
+      </div>
+    </div>
+    <div class="hero-foot"><span>演示账号已在右侧列出</span><span>所有单据均需人工确认后生效</span></div>
+  </div>
+  <div class="login-form-wrap">
+    <div class="login-card">
+      <div class="kicker">WELCOME BACK</div>
+      <h2>登录工作台</h2>
+      <p class="lead">请输入演示账号与密码，进入门店补货与库存调拨业务系统</p>
+      <form id="loginForm" autocomplete="off">
+        <div class="login-field">
+          <label for="loginUser">账号</label>
+          <div class="login-input"><span class="ico">@</span><input id="loginUser" type="text" class="has-ico" placeholder="请输入账号，如 manager" autocomplete="username"></div>
+        </div>
+        <div class="login-field">
+          <label for="loginPass">密码</label>
+          <div class="login-input"><span class="ico">*</span><input id="loginPass" type="password" class="has-ico" placeholder="请输入密码" autocomplete="current-password"><button type="button" class="pw-toggle" id="btnPwToggle">显示</button></div>
+        </div>
+        <div class="login-row">
+          <label><input type="checkbox" id="loginRemember" checked> 记住登录状态</label>
+          <span>演示密码：123456</span>
+        </div>
+        <button type="submit" class="btn-login" id="btnLogin">登 录</button>
+        <div class="login-err" id="loginErr"></div>
+      </form>
+      <div class="demo-box">
+        <div class="dh"><b>演示账号（点击填入）</b><span>不同角色可体验完整业务流程</span></div>
+        <div id="demoAccounts"></div>
+        <div class="login-tip">点击账号自动填充，再点击「登录」进入系统</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 已登录工作台 ============ -->
+<div id="appView">
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand"><div class="logo">补调</div><div><h1>门店补货与库存调拨工作台</h1><p>销售速度 · 现货核查 · 在途追踪 · 邻店调拨 · 人工确认出单</p></div></div>
@@ -144,20 +288,75 @@ details summary{cursor:pointer;font-weight:700;font-size:12.5px;color:var(--bran
       <span class="chip-stat" id="statStore">当前门店：—</span>
       <span class="chip-stat alert" id="statPending">待确认草稿：0</span>
       <span class="chip-stat" id="statOrders">已生成单据：0</span>
+      <div class="user-box">
+        <div class="user-avatar" id="userAvatar">—</div>
+        <div><div class="user-name" id="userName">未登录</div><div class="user-role" id="userRole">—</div></div>
+        <button class="btn ghost sm no-print" id="btnLogout">退出</button>
+      </div>
     </div>
   </div>
   <nav class="tabs" id="tabs">
-    <button class="tab active" data-tab="plan">补货测算</button>
-    <button class="tab" data-tab="orders">单据审批</button>
-    <button class="tab" data-tab="history">任务历史</button>
-    <button class="tab" data-tab="master">基础数据</button>
-    <button class="tab" data-tab="rules">业务规则</button>
+    <button class="tab active" data-tab="overview"><span class="tab-num">0</span>工作台总览</button>
+    <button class="tab" data-tab="plan"><span class="tab-num">1</span>补货测算</button>
+    <button class="tab" data-tab="orders"><span class="tab-num">2</span>单据审批<span class="tab-badge hidden" id="navPendingBadge">0</span></button>
+    <button class="tab" data-tab="history"><span class="tab-num">3</span>任务历史</button>
+    <button class="tab" data-tab="master"><span class="tab-num">4</span>基础数据</button>
+    <button class="tab" data-tab="rules"><span class="tab-num">5</span>业务规则</button>
   </nav>
 </header>
 
 <main>
+<!-- ============ 0. 工作台总览 ============ -->
+<section id="overview" class="active">
+  <div class="hero-banner">
+    <div><h2 id="ovWelcome">欢迎使用工作台</h2><p>按「录入数据 → 生成建议 → 人工确认 → 单据留痕」四步完成一次补货调拨业务</p></div>
+    <div class="hdate" id="ovDate">—</div>
+  </div>
+  <div class="grid4" style="margin-bottom:14px">
+    <div class="kpi warn"><div class="n" id="ovPending">0</div><div class="l">待确认建议草稿</div></div>
+    <div class="kpi ok"><div class="n" id="ovOrders">0</div><div class="l">已生成正式单据</div></div>
+    <div class="kpi brand"><div class="n" id="ovTasks">0</div><div class="l">累计测算任务</div></div>
+    <div class="kpi"><div class="n" id="ovMaster">0 / 0</div><div class="l">门店 / SKU 档案</div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>标准业务流程</h2><span class="small muted">点击任意步骤可直接进入对应功能</span></div>
+    <div class="flow-grid">
+      <div class="flow-card"><div class="fn">STEP 01</div><div class="ft">录入业务数据</div><div class="fd">选择门店与 SKU，填写近 7 日销量、货架/后仓现货、采购在途与邻店可调库存</div><button class="btn sec sm" data-goto="plan">进入补货测算 →</button></div>
+      <div class="flow-card"><div class="fn">STEP 02</div><div class="ft">生成建议草稿</div><div class="fd">五路 Agent 并行测算，输出每个 SKU 的调拨与补货建议及计算依据</div><button class="btn sec sm" data-goto="plan">查看测算页面 →</button></div>
+      <div class="flow-card"><div class="fn">STEP 03</div><div class="ft">人工审核出单</div><div class="fd">调整确认数量、填写审批人，确认后生成正式调拨单/补货单或驳回</div><button class="btn sec sm" data-goto="orders">进入单据审批 →</button></div>
+      <div class="flow-card"><div class="fn">STEP 04</div><div class="ft">追溯与归档</div><div class="fd">查看历次任务快照与建议，导出 CSV 或打印单据</div><button class="btn sec sm" data-goto="history">查看任务历史 →</button></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>功能导航</h2><span class="small muted">所有业务模块一览</span></div>
+    <div class="nav-grid">
+      <button class="nav-card" data-goto="plan"><div class="nc-top"><div class="nc-icon">1</div><span class="badge">核心操作</span></div><div class="nc-title">补货测算</div><div class="nc-desc">录入四路业务数据，一键生成调拨与补货建议，查看各 Agent 测算依据。</div><div class="nc-go">开始测算 →</div></button>
+      <button class="nav-card" data-goto="orders"><div class="nc-top"><div class="nc-icon">2</div><span class="badge warn" id="ovDraftBadge">待办 0</span></div><div class="nc-title">单据审批</div><div class="nc-desc">处理待确认草稿，可修改数量、填写审批人后出单或驳回，支持导出与打印。</div><div class="nc-go">处理待办 →</div></button>
+      <button class="nav-card" data-goto="history"><div class="nc-top"><div class="nc-icon">3</div><span class="badge grey">留痕查询</span></div><div class="nc-title">任务历史</div><div class="nc-desc">回看历次测算任务与快照，查看结果或载入历史数据继续编辑。</div><div class="nc-go">查看历史 →</div></button>
+      <button class="nav-card" data-goto="master"><div class="nc-top"><div class="nc-icon">4</div><span class="badge grey">档案维护</span></div><div class="nc-title">基础数据</div><div class="nc-desc">维护本店/邻店档案与 SKU 信息，控制商品是否允许跨店调拨。</div><div class="nc-go">维护档案 →</div></button>
+      <button class="nav-card" data-goto="rules"><div class="nc-top"><div class="nc-icon">5</div><span class="badge grey">知识检索</span></div><div class="nc-title">业务规则</div><div class="nc-desc">检索安全库存、促销日剔除、延迟在途、人工确认口径等业务规则文档。</div><div class="nc-go">检索规则 →</div></button>
+      <div class="nav-card" style="cursor:default"><div class="nc-top"><div class="nc-icon">✓</div><span class="badge ok">安全边界</span></div><div class="nc-title">人工确认闸门</div><div class="nc-desc">系统只输出建议草稿，不自动改库存、不自动下采购单、不自动发起调拨。</div><div class="nc-go small muted">全部单据需审核后生效</div></div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="card-head"><h3>当前账号与权限</h3><span class="small muted" id="ovRole">—</span></div>
+      <p class="small muted" id="ovUserDesc">—</p>
+      <div class="perm-list" id="ovPerms"></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h3>最近单据</h3><button class="btn ghost sm" data-goto="orders">全部单据 →</button></div>
+      <div id="ovRecentOrders"><div class="empty">暂无单据记录</div></div>
+    </div>
+  </div>
+</section>
+
 <!-- ============ 1. 补货测算 ============ -->
-<section id="plan" class="active">
+<section id="plan">
+  <div class="page-head"><div class="ph-left"><div class="ph-icon">1</div><div><h2>补货测算</h2><p>录入四路业务快照，生成每个 SKU 的调拨与补货建议，核对后确认出单</p></div></div><button class="btn ghost sm" data-goto="overview">← 返回总览</button></div>
   <div class="steps">
     <span class="step"><b>1</b>录入销售 / 现货 / 在途 / 邻店数据</span>
     <span class="step"><b>2</b>生成补货与调拨建议</span>
@@ -227,6 +426,7 @@ details summary{cursor:pointer;font-weight:700;font-size:12.5px;color:var(--bran
 
 <!-- ============ 2. 单据审批 ============ -->
 <section id="orders">
+  <div class="page-head"><div class="ph-left"><div class="ph-icon">2</div><div><h2>单据审批</h2><p>核对建议草稿，确认后生成正式调拨单 / 补货单；不自动修改库存</p></div></div><button class="btn ghost sm" data-goto="overview">← 返回总览</button></div>
   <div class="card">
     <div class="card-head"><h2>待确认的建议草稿</h2><span class="small muted">系统只生成草稿，确认后才生成正式调拨单 / 补货单</span></div>
     <div id="pendingArea"></div>
@@ -251,14 +451,15 @@ details summary{cursor:pointer;font-weight:700;font-size:12.5px;color:var(--bran
 
 <!-- ============ 3. 任务历史 ============ -->
 <section id="history">
+  <div class="page-head"><div class="ph-left"><div class="ph-icon">3</div><div><h2>任务历史</h2><p>回看历次测算任务与数据快照，查看建议结果或载入继续编辑</p></div></div><button class="btn ghost sm no-print" id="btnRefreshHistory">刷新列表</button></div>
   <div class="card">
-    <div class="card-head"><h2>历次测算任务</h2><button class="btn ghost sm no-print" id="btnRefreshHistory">刷新</button></div>
     <div id="historyArea"></div>
   </div>
 </section>
 
 <!-- ============ 4. 基础数据 ============ -->
 <section id="master">
+  <div class="page-head"><div class="ph-left"><div class="ph-icon">4</div><div><h2>基础数据</h2><p>维护本店 / 邻店档案与 SKU 信息，控制商品是否允许跨店调拨</p></div></div><button class="btn ghost sm" data-goto="overview">← 返回总览</button></div>
   <div class="grid2">
     <div class="card">
       <div class="card-head"><h2>门店档案</h2><span class="small muted">本店 1 家，其余为可调邻店</span></div>
@@ -294,6 +495,7 @@ details summary{cursor:pointer;font-weight:700;font-size:12.5px;color:var(--bran
 
 <!-- ============ 5. 业务规则 ============ -->
 <section id="rules">
+  <div class="page-head"><div class="ph-left"><div class="ph-icon">5</div><div><h2>业务规则</h2><p>检索补货口径、调拨约束与人工确认规则，作为测算与审批依据</p></div></div><button class="btn ghost sm" data-goto="overview">← 返回总览</button></div>
   <div class="card">
     <div class="card-head"><h2>业务规则与操作手册</h2><span class="small muted">检索补货口径、调拨约束与人工确认规则</span></div>
     <div class="row"><input id="ruleQuery" type="text" placeholder="输入关键词，如：促销日剔除 / 延迟在途 / 调拨规则 / 人工确认" style="flex:1;min-width:260px"><button class="btn" id="btnRuleSearch">检索规则</button></div>
@@ -302,8 +504,10 @@ details summary{cursor:pointer;font-weight:700;font-size:12.5px;color:var(--bran
   </div>
 </section>
 </main>
-<div class="toast" id="toast"></div>
 <div class="footer">门店补货与库存调拨工作台 · 多智能体辅助决策 · 所有单据需人工确认后生效</div>
+</div>
+
+<div class="toast" id="toast"></div>
 
 <script>
 const $=(s)=>document.querySelector(s);
@@ -318,9 +522,131 @@ let meta={stores:[],skus:[],default_snapshot:null,default_rules:{}};
 let snap=null;
 let lastReport=null,lastTaskId=null,lastNote='';
 let orderFilter='all';
+let currentUser=null,authToken='',demoAccountList=[],demoDefaultPwd='123456',appInitialized=false;
 
 function toast(msg,err=false){const t=$('#toast');t.textContent=msg;t.className='toast show'+(err?' err':'');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),3400);}
-async function api(url,opt){const r=await fetch(url,opt);let d;try{d=await r.json();}catch(e){throw new Error('服务响应异常 '+r.status);}if(!r.ok)throw new Error(d.detail||'请求失败 '+r.status);return d;}
+async function api(url,opt={}){
+  opt.headers=Object.assign({},opt.headers);
+  if(authToken)opt.headers.Authorization='Bearer '+authToken;
+  const r=await fetch(url,opt);
+  if(r.status===401&&authToken){forceLogout('登录状态已失效，请重新登录');throw new Error('登录状态已失效，请重新登录');}
+  let d;try{d=await r.json();}catch(e){throw new Error('服务响应异常 '+r.status);}
+  if(!r.ok)throw new Error(d.detail||'请求失败 '+r.status);
+  return d;
+}
+
+/* ---------------- Auth flow ---------------- */
+function persistAuth(){
+  const raw=JSON.stringify({token:authToken,user:currentUser});
+  try{localStorage.removeItem('workbench_auth');sessionStorage.removeItem('workbench_auth');}catch(e){}
+  try{($('#loginRemember').checked?localStorage:sessionStorage).setItem('workbench_auth',raw);}catch(e){}
+}
+function clearAuthStorage(){
+  try{localStorage.removeItem('workbench_auth');sessionStorage.removeItem('workbench_auth');}catch(e){}
+}
+function showLogin(msg){
+  $('#loginView').classList.remove('hidden');
+  $('#appView').classList.remove('app-visible');
+  if(msg)showLoginErr(msg);
+}
+function showLoginErr(msg){const e=$('#loginErr');e.textContent=msg;e.style.display='block';}
+function forceLogout(msg){
+  authToken='';currentUser=null;appInitialized=false;clearAuthStorage();showLogin(msg);
+}
+function updateUserUi(){
+  if(!currentUser)return;
+  $('#userAvatar').textContent=currentUser.avatar||currentUser.display_name.slice(0,1);
+  $('#userName').textContent=currentUser.display_name;
+  $('#userRole').textContent=currentUser.role_label;
+  $('#ovWelcome').textContent=`${currentUser.display_name}，欢迎回到工作台`;
+  $('#ovRole').textContent=currentUser.role_label;
+  $('#ovUserDesc').textContent=`当前身份：${currentUser.display_name}（${currentUser.role}），所属范围：${currentUser.store}。演示环境支持完整业务闭环体验。`;
+  $('#ovPerms').innerHTML=(currentUser.permissions||[]).map(p=>`<span class="badge">${esc(p)}</span>`).join('');
+}
+const defaultApprover=(max)=>currentUser?.display_name||(max>0?'区域经理':'店长');
+async function enterApp(){
+  $('#loginErr').style.display='none';
+  $('#loginView').classList.add('hidden');
+  $('#appView').classList.add('app-visible');
+  updateUserUi();
+  if(!appInitialized){
+    try{await reloadMeta(false);await loadPending();await loadOrders();appInitialized=true;}
+    catch(e){toast('数据初始化失败：'+e.message,true);return;}
+  }
+  switchTab('overview');
+}
+async function doLogin(){
+  const username=$('#loginUser').value.trim(),password=$('#loginPass').value;
+  $('#loginErr').style.display='none';
+  if(!username||!password){showLoginErr('请输入账号和密码');return;}
+  const btn=$('#btnLogin');btn.disabled=true;btn.textContent='登录中…';
+  try{
+    const r=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({username,password})});
+    let d={};try{d=await r.json();}catch(e){}
+    if(!r.ok)throw new Error(d.detail||'登录失败，请稍后重试');
+    authToken=d.token;currentUser=d.user;persistAuth();
+    await enterApp();
+    toast(`登录成功，欢迎 ${currentUser.display_name}`);
+  }catch(e){showLoginErr(e.message);}
+  finally{btn.disabled=false;btn.textContent='登 录';}
+}
+async function doLogout(){
+  try{if(authToken)await fetch('/api/auth/logout',{method:'POST',headers:{Authorization:'Bearer '+authToken}});}catch(e){}
+  authToken='';currentUser=null;appInitialized=false;clearAuthStorage();
+  $('#loginPass').value='';$('#loginErr').style.display='none';
+  showLogin();toast('已安全退出登录');
+}
+async function restoreAuth(){
+  let raw='';try{raw=localStorage.getItem('workbench_auth')||sessionStorage.getItem('workbench_auth')||'';}catch(e){}
+  if(!raw){showLogin();return;}
+  try{
+    const saved=JSON.parse(raw);
+    const d=await fetch('/api/auth/me',{headers:{Authorization:'Bearer '+saved.token}});
+    if(!d.ok)throw new Error('expired');
+    const res=await d.json();
+    authToken=saved.token;currentUser=res.user;
+    $('#loginRemember').checked=!!localStorage.getItem('workbench_auth');
+    await enterApp();
+  }catch(e){forceLogout();}
+}
+function renderDemoAccounts(){
+  $('#demoAccounts').innerHTML=demoAccountList.map(a=>`<button type="button" class="demo-acct" data-u="${esc(a.username)}">
+    <span class="da-avatar">${esc(a.display_name.slice(0,1))}</span>
+    <span class="da-info"><b>${esc(a.display_name)} · ${esc(a.role)}</b><small>${esc(a.description)}</small></span>
+    <span class="da-fill">填入</span></button>`).join('');
+  $$('#demoAccounts .demo-acct').forEach(b=>b.addEventListener('click',()=>{
+    $('#loginUser').value=b.dataset.u;$('#loginPass').value=demoDefaultPwd;
+    $('#loginErr').style.display='none';$('#btnLogin').focus();
+    toast('已填入演示账号，请点击「登录」进入');
+  }));
+}
+$('#loginForm').addEventListener('submit',e=>{e.preventDefault();doLogin();});
+$('#btnPwToggle').addEventListener('click',()=>{
+  const p=$('#loginPass');const show=p.type==='password';p.type=show?'text':'password';$('#btnPwToggle').textContent=show?'隐藏':'显示';
+});
+$('#btnLogout').addEventListener('click',doLogout);
+
+/* ---------------- Overview ---------------- */
+async function renderOverview(){
+  try{
+    const [orders,tasks]=await Promise.all([api('/api/orders?limit=200'),api('/api/tasks?limit=30')]);
+    const pending=orders.pending_drafts.length;
+    const confirmed=orders.items.filter(o=>o.status==='confirmed'&&o.qty>0).length;
+    $('#ovPending').textContent=pending;
+    $('#ovOrders').textContent=confirmed;
+    $('#ovTasks').textContent=tasks.total;
+    $('#ovMaster').textContent=`${meta.stores.length} / ${meta.skus.length}`;
+    $('#ovDraftBadge').textContent='待办 '+pending;
+    $('#ovDate').textContent='今天 · '+today();
+    const recent=orders.items.slice(0,5);
+    $('#ovRecentOrders').innerHTML=recent.length?`<table><thead><tr><th>单号</th><th>类型</th><th>SKU</th><th>数量</th><th>状态</th></tr></thead><tbody>
+      ${recent.map(o=>`<tr><td><b>${esc(o.id)}</b></td><td>${esc(o.order_type)}</td><td>${esc(o.sku)}</td><td><b>${o.qty}</b></td>
+      <td>${o.status==='confirmed'?'<span class="badge ok">已确认</span>':'<span class="badge bad">已驳回</span>'}</td></tr>`).join('')}
+      </tbody></table>`:'<div class="empty">暂无单据，先到「补货测算」生成建议吧</div>';
+  }catch(e){/* api() handles 401 */}
+}
+$$('[data-goto]').forEach(el=>el.addEventListener('click',()=>switchTab(el.dataset.goto)));
 
 function ownStore(){return snap?.target_store||meta.stores.find(s=>s.role==='本店')?.code||'SH-A01';}
 function neighborStores(){return meta.stores.filter(s=>s.role==='邻店'&&s.code!==ownStore());}
@@ -600,7 +926,7 @@ function renderResult(report,taskId,note){
         <div class="grid3">
           <div class="field"><label>确认调拨数量（上限 ${planMax}）</label><input type="number" min="0" max="${planMax}" step="1" id="cqt-${esc(code)}" value="${esc(d.transfer_qty??0)}"></div>
           <div class="field"><label>确认补货数量</label><input type="number" min="0" step="1" id="cpq-${esc(code)}" value="${esc(d.purchase_qty??0)}"></div>
-          <div class="field"><label>审批人</label><input type="text" id="cap-${esc(code)}" value="${planMax>0?'区域经理':'店长'}"></div>
+          <div class="field"><label>审批人</label><input type="text" id="cap-${esc(code)}" value="${esc(defaultApprover(planMax))}"></div>
         </div>
         <div class="field"><label>审批备注（可选）</label><input type="text" id="cno-${esc(code)}" placeholder="如：确认按建议执行 / 门店临时盘点后调整"></div>
         <div class="row"><button class="btn ok sm" data-act="submit-confirm" data-sku="${esc(code)}">提交确认</button>
@@ -617,7 +943,7 @@ function renderResult(report,taskId,note){
 }
 function bindProposalButtons(){
   $$('[data-act]').forEach(btn=>btn.addEventListener('click',async()=>{
-    const code=btn.dataset.sku,act=btn.dataset.act,box=$('#cf-'+code),d=lastReport?.sku_reports?.[code]?.draft||{};
+    const code=btn.dataset.sku,act=btn.dataset.act,box=$('#cf-'+code);
     if(act==='open-confirm'&&box){box.style.display=box.style.display==='none'?'block':'none';return;}
     if(act==='cancel-confirm'&&box){box.style.display='none';return;}
     if(act==='reject'){
@@ -677,9 +1003,12 @@ async function runPlan(){
 
 async function refreshCounts(){
   const d=await api('/api/orders');
-  $('#statPending').innerHTML=`待确认草稿：<b>${d.pending_drafts.length}</b>`;
+  const pend=d.pending_drafts.length;
+  $('#statPending').innerHTML=`待确认草稿：<b>${pend}</b>`;
   $('#statOrders').innerHTML=`已生成单据：<b>${d.items.filter(o=>o.status==='confirmed'&&o.qty>0).length}</b>`;
   $('#statStore').textContent='当前门店：'+ownStore();
+  const badgeEl=$('#navPendingBadge');badgeEl.textContent=pend;badgeEl.classList.toggle('hidden',pend===0);
+  if($('#overview').classList.contains('active'))renderOverview();
 }
 function pendingCard(p){
   const plan=p.transfer_plan||[],max=planSum(plan);
@@ -692,7 +1021,7 @@ function pendingCard(p){
       <div class="grid3">
         <div class="field"><label>确认调拨数量（上限 ${max}）</label><input type="number" min="0" max="${max}" id="pqt-${esc(p.task_id)}-${esc(p.sku)}" value="${p.transfer_qty}"></div>
         <div class="field"><label>确认补货数量</label><input type="number" min="0" id="ppq-${esc(p.task_id)}-${esc(p.sku)}" value="${p.purchase_qty}"></div>
-        <div class="field"><label>审批人</label><input type="text" id="pap-${esc(p.task_id)}-${esc(p.sku)}" value="${max>0?'区域经理':'店长'}"></div>
+        <div class="field"><label>审批人</label><input type="text" id="pap-${esc(p.task_id)}-${esc(p.sku)}" value="${esc(defaultApprover(max))}"></div>
       </div>
       <div class="field"><label>审批备注</label><input type="text" id="pno-${esc(p.task_id)}-${esc(p.sku)}"></div>
       <div class="row"><button class="btn ok sm" data-pact="confirm" data-task="${esc(p.task_id)}" data-sku="${esc(p.sku)}" data-plan="${esc(JSON.stringify(plan))}" data-reason="${esc(p.reason)}">提交确认</button>
@@ -816,6 +1145,7 @@ function switchTab(name){
   $$('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));
   $$('main section').forEach(s=>s.classList.toggle('active',s.id===name));
   $('#orders').classList.remove('printing');
+  if(name==='overview')renderOverview();
   if(name==='orders'){loadPending();loadOrders();}
   if(name==='history')loadHistory();
   if(name==='rules'&&!$('#ruleDocs').innerHTML)loadRuleDocs();
@@ -857,7 +1187,14 @@ $('#btnSaveSku').addEventListener('click',async()=>{
   catch(e){toast(e.message,true);}
 });
 
-(async()=>{try{await reloadMeta(false);await loadPending();await loadOrders();}catch(e){toast('初始化失败：'+e.message,true);}})();
+(async()=>{
+  try{
+    const d=await fetch('/api/auth/demo-accounts').then(r=>r.json());
+    demoAccountList=d.accounts||[];demoDefaultPwd=d.default_password||'123456';
+    renderDemoAccounts();
+  }catch(e){/* demo account list optional */}
+  await restoreAuth();
+})();
 </script>
 </body>
 </html>

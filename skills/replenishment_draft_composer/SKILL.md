@@ -1,6 +1,6 @@
 ---
 name: replenishment-draft-composer
-owner: 成员 D
+owner: 成员 D（张诗卉）
 description: 为补货建议草稿 Agent 提供四路结果汇合、三选一建议生成、证据引用与失败降级输出能力。
 input: 分诊结果
 output: 补货调拨草稿
