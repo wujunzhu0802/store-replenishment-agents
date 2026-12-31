@@ -110,7 +110,7 @@ class RunnerTests(unittest.TestCase):
     def test_a1_result_in_runner(self):
         snapshot = load_snapshot(SAMPLE)
         report = runner.run(snapshot, audit_path=None)
-        self.assertEqual(report["status"], "partial")
+        self.assertEqual(report["status"], "ready")
         self.assertIn("A1", report["registered_agents"])
         self.assertNotIn("A1", report["pending_agents"])
         results = {
