@@ -48,6 +48,6 @@ python main.py --snapshot data/sample_snapshot.json
 
 - [x] 组长：编排底座 3 个 Skill + A1 销售速度测算 Agent 与 Skill
 - [x] 成员 A：本店库存核查 Agent 与 Skill
-- [ ] 成员 B：在途货追踪 Agent 与 Skill
+- [x] 成员 B：在途货追踪 Agent 与 Skill
 - [ ] 成员 C：邻店可调匹配 Agent 与 Skill
 - [ ] 成员 D：补货建议草稿 Agent 与 Skill
