@@ -51,9 +51,30 @@ button,input,select,textarea{font:inherit}
 .login-input input.has-ico{padding-left:36px}
 .pw-toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:var(--muted);font-size:12px;cursor:pointer;padding:5px 7px;border-radius:6px}
 .pw-toggle:hover{color:var(--brand);background:var(--brand-soft)}
-.login-row{display:flex;align-items:center;justify-content:space-between;margin:2px 0 18px;font-size:12.5px;color:var(--muted)}
+.login-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 18px;font-size:12.5px;color:var(--muted)}
 .login-row label{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
 .login-row input{width:15px;height:15px;accent-color:var(--brand);margin:0}
+.link-btn{border:0;background:transparent;padding:0;color:var(--brand);font-size:12.5px;font-weight:700;cursor:pointer}
+.link-btn:hover{text-decoration:underline}
+.login-hint{font-size:11.5px;color:var(--muted);margin:0 0 14px}
+.pw-strength{font-size:11px;color:var(--muted);margin-top:4px;min-height:16px}
+.pw-strength.weak{color:var(--bad)}.pw-strength.mid{color:var(--warn)}.pw-strength.strong{color:var(--ok)}
+.modal-mask{position:fixed;inset:0;z-index:150;background:rgba(15,23,42,.5);display:none;align-items:center;justify-content:center;padding:20px}
+.modal-mask.show{display:flex}
+.modal{width:100%;max-width:440px;background:#fff;border-radius:14px;box-shadow:0 20px 60px rgba(15,23,42,.25);overflow:hidden}
+.modal-head{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px}
+.modal-head h3{margin:0;font-size:16px}
+.modal-close{border:0;background:#f1f5f9;color:var(--muted);width:28px;height:28px;border-radius:7px;cursor:pointer;font-size:16px;line-height:1}
+.modal-close:hover{background:#e2e8f0;color:var(--ink)}
+.modal-body{padding:18px 20px;max-height:70vh;overflow-y:auto}
+.modal-foot{padding:12px 20px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end;background:#f8fafc}
+.modal-err{display:none;margin-top:10px;padding:8px 11px;border-radius:7px;background:var(--bad-soft);border:1px solid #f3c3c3;color:#991b1b;font-size:12px}
+.modal-ok{display:none;margin-top:10px;padding:8px 11px;border-radius:7px;background:var(--ok-soft);border:1px solid #bde7cf;color:#11643c;font-size:12px}
+.challenge-box{margin-top:12px;padding:11px 13px;border-radius:9px;background:var(--brand-soft);border:1px solid #c9dcff;font-size:12.5px}
+.challenge-box b{display:block;margin-bottom:3px}
+.challenge-box .hint{color:var(--muted);font-size:11.5px}
+.step-dots{display:flex;gap:6px;align-items:center;margin-bottom:14px;font-size:11.5px;color:var(--muted)}
+.step-dots span.on{color:var(--brand);font-weight:800}
 .btn-login{width:100%;height:46px;border:0;border-radius:10px;background:var(--brand);color:#fff;font-size:15px;font-weight:800;cursor:pointer;letter-spacing:2px;box-shadow:0 6px 16px rgba(37,99,235,.24)}
 .btn-login:hover{background:var(--brand-dark)}
 .btn-login:disabled{opacity:.6;cursor:not-allowed}
@@ -265,8 +286,9 @@ details summary{cursor:pointer;font-weight:700;font-size:12.5px;color:var(--bran
         </div>
         <div class="login-row">
           <label><input type="checkbox" id="loginRemember" checked> 记住登录状态</label>
-          <span>演示密码：123456</span>
+          <button type="button" class="link-btn" id="btnForgot">忘记密码？</button>
         </div>
+        <p class="login-hint">演示账号初始密码为 123456；如已修改请使用新密码，或点击「忘记密码」通过密保重置。</p>
         <button type="submit" class="btn-login" id="btnLogin">登 录</button>
         <div class="login-err" id="loginErr"></div>
       </form>
@@ -291,6 +313,7 @@ details summary{cursor:pointer;font-weight:700;font-size:12.5px;color:var(--bran
       <div class="user-box">
         <div class="user-avatar" id="userAvatar">—</div>
         <div><div class="user-name" id="userName">未登录</div><div class="user-role" id="userRole">—</div></div>
+        <button class="btn ghost sm no-print" id="btnChangePwd" title="修改当前账号密码">修改密码</button>
         <button class="btn ghost sm no-print" id="btnLogout">退出</button>
       </div>
     </div>
@@ -507,6 +530,55 @@ details summary{cursor:pointer;font-weight:700;font-size:12.5px;color:var(--bran
 <div class="footer">门店补货与库存调拨工作台 · 多智能体辅助决策 · 所有单据需人工确认后生效</div>
 </div>
 
+<!-- ============ 忘记密码 / 重置密码 ============ -->
+<div class="modal-mask" id="forgotModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="找回密码">
+    <div class="modal-head"><h3>找回密码</h3><button type="button" class="modal-close" data-close="forgot">×</button></div>
+    <div class="modal-body">
+      <div class="step-dots" id="forgotSteps"><span class="on">① 验证账号</span><span>→</span><span>② 密保校验并重置</span></div>
+      <div id="forgotStep1">
+        <p class="small muted">演示环境无需短信验证码，输入账号后将显示该账号的密保问题。</p>
+        <div class="field"><label>账号</label><input id="fgUser" type="text" placeholder="如 manager / store / admin"></div>
+        <div class="modal-err" id="fgErr1"></div>
+      </div>
+      <div id="forgotStep2" class="hidden">
+        <div class="challenge-box"><b id="fgQuestion">—</b><span class="hint" id="fgHint">—</span></div>
+        <div class="field" style="margin-top:12px"><label>密保答案</label><input id="fgAnswer" type="text" placeholder="请输入密保答案"></div>
+        <div class="field"><label>新密码（至少 6 位）</label><input id="fgNewPwd" type="password" placeholder="请输入新密码"></div>
+        <div class="field"><label>确认新密码</label><input id="fgConfirmPwd" type="password" placeholder="再次输入新密码"></div>
+        <div class="pw-strength" id="fgStrength"></div>
+        <div class="modal-err" id="fgErr2"></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn ghost sm" id="fgBack" style="display:none">上一步</button>
+      <button type="button" class="btn ghost sm" data-close="forgot">取消</button>
+      <button type="button" class="btn sm" id="fgNext">下一步</button>
+      <button type="button" class="btn sm" id="fgSubmit" style="display:none">重置密码</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 修改密码 ============ -->
+<div class="modal-mask" id="pwdModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="修改密码">
+    <div class="modal-head"><h3>修改密码</h3><button type="button" class="modal-close" data-close="pwd">×</button></div>
+    <div class="modal-body">
+      <p class="small muted">当前账号：<b id="cpUser">—</b>。修改后不影响当前登录，下次登录请使用新密码。</p>
+      <div class="field"><label>当前密码</label><input id="cpOld" type="password" placeholder="请输入当前密码"></div>
+      <div class="field"><label>新密码（至少 6 位）</label><input id="cpNew" type="password" placeholder="请输入新密码"></div>
+      <div class="field"><label>确认新密码</label><input id="cpConfirm" type="password" placeholder="再次输入新密码"></div>
+      <div class="pw-strength" id="cpStrength"></div>
+      <div class="modal-err" id="cpErr"></div>
+      <div class="modal-ok" id="cpOk"></div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn ghost sm" data-close="pwd">取消</button>
+      <button type="button" class="btn sm" id="cpSubmit">确认修改</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -614,13 +686,109 @@ function renderDemoAccounts(){
   $('#demoAccounts').innerHTML=demoAccountList.map(a=>`<button type="button" class="demo-acct" data-u="${esc(a.username)}">
     <span class="da-avatar">${esc(a.display_name.slice(0,1))}</span>
     <span class="da-info"><b>${esc(a.display_name)} · ${esc(a.role)}</b><small>${esc(a.description)}</small></span>
-    <span class="da-fill">填入</span></button>`).join('');
+    <span class="da-fill">${a.password_changed?'已改密':'填入'}</span></button>`).join('');
   $$('#demoAccounts .demo-acct').forEach(b=>b.addEventListener('click',()=>{
-    $('#loginUser').value=b.dataset.u;$('#loginPass').value=demoDefaultPwd;
-    $('#loginErr').style.display='none';$('#btnLogin').focus();
-    toast('已填入演示账号，请点击「登录」进入');
+    const a=demoAccountList.find(x=>x.username===b.dataset.u);
+    $('#loginUser').value=b.dataset.u;
+    $('#loginPass').value=a?.password_changed?'':demoDefaultPwd;
+    $('#loginErr').style.display='none';
+    if(a?.password_changed){$('#loginPass').focus();toast('该账号已修改密码，请输入新密码或点击「忘记密码」重置');}
+    else{$('#btnLogin').focus();toast('已填入演示账号，请点击「登录」进入');}
   }));
 }
+async function refreshDemoAccounts(){
+  try{
+    const d=await fetch('/api/auth/demo-accounts').then(r=>r.json());
+    demoAccountList=d.accounts||[];demoDefaultPwd=d.default_password||'123456';
+    renderDemoAccounts();
+  }catch(e){}
+}
+function pwStrength(pwd,el){
+  if(!pwd){el.textContent='';el.className='pw-strength';return;}
+  let score=0;
+  if(pwd.length>=6)score++;
+  if(pwd.length>=10)score++;
+  if(/[A-Za-z]/.test(pwd)&&/\d/.test(pwd))score++;
+  if(/[^A-Za-z0-9]/.test(pwd))score++;
+  const labels=['密码过短（至少 6 位）','强度：弱','强度：中','强度：较强','强度：强'];
+  el.textContent=labels[score];el.className='pw-strength '+(score<=1?'weak':score===2?'mid':'strong');
+}
+function modalErr(id,msg){const e=$(id);e.textContent=msg;e.style.display=msg?'block':'none';}
+function showForgotStep(n){
+  $('#forgotStep1').classList.toggle('hidden',n!==1);
+  $('#forgotStep2').classList.toggle('hidden',n!==2);
+  $('#fgNext').style.display=n===1?'inline-flex':'none';
+  $('#fgSubmit').style.display=n===2?'inline-flex':'none';
+  $('#fgBack').style.display=n===2?'inline-flex':'none';
+  const dots=$$('#forgotSteps span');
+  dots[0].classList.toggle('on',n===1);dots[2].classList.toggle('on',n===2);
+}
+function openForgot(){
+  modalErr('#fgErr1','');modalErr('#fgErr2','');
+  $('#fgUser').value=$('#loginUser').value.trim();
+  showForgotStep(1);$('#forgotModal').classList.add('show');
+  setTimeout(()=>$('#fgUser').focus(),30);
+}
+function closeModals(){$$('.modal-mask').forEach(m=>m.classList.remove('show'));}
+$$('[data-close]').forEach(b=>b.addEventListener('click',closeModals));
+$$('.modal-mask').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)closeModals();}));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModals();});
+$('#btnForgot').addEventListener('click',openForgot);
+$('#fgBack').addEventListener('click',()=>{modalErr('#fgErr2','');showForgotStep(1);});
+$('#fgNext').addEventListener('click',async()=>{
+  const username=$('#fgUser').value.trim();modalErr('#fgErr1','');
+  if(!username){modalErr('#fgErr1','请输入账号');return;}
+  try{
+    const r=await fetch('/api/auth/reset-challenge',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username})});
+    const d=await r.json();if(!r.ok)throw new Error(d.detail||'账号校验失败');
+    $('#fgQuestion').textContent=`${d.display_name}（${d.username}）的密保问题：${d.question}`;
+    $('#fgHint').textContent=d.hint;
+    $('#fgAnswer').value='';$('#fgNewPwd').value='';$('#fgConfirmPwd').value='';$('#fgStrength').textContent='';
+    showForgotStep(2);setTimeout(()=>$('#fgAnswer').focus(),30);
+  }catch(e){modalErr('#fgErr1',e.message);}
+});
+$('#fgNewPwd').addEventListener('input',()=>pwStrength($('#fgNewPwd').value,$('#fgStrength')));
+$('#fgSubmit').addEventListener('click',async()=>{
+  modalErr('#fgErr2','');
+  const username=$('#fgUser').value.trim(),answer=$('#fgAnswer').value.trim();
+  const pwd=$('#fgNewPwd').value,confirm=$('#fgConfirmPwd').value;
+  if(!answer){modalErr('#fgErr2','请输入密保答案');return;}
+  if(pwd.length<6){modalErr('#fgErr2','新密码长度不能少于 6 位');return;}
+  if(pwd!==confirm){modalErr('#fgErr2','两次输入的新密码不一致');return;}
+  try{
+    const r=await fetch('/api/auth/reset-password',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({username,answer,new_password:pwd})});
+    const d=await r.json();if(!r.ok)throw new Error(d.detail||'重置失败');
+    closeModals();
+    $('#loginUser').value=username;$('#loginPass').value='';
+    await refreshDemoAccounts();
+    $('#loginPass').focus();toast('密码已重置，请使用新密码登录');
+  }catch(e){modalErr('#fgErr2',e.message);}
+});
+function openChangePwd(){
+  if(!currentUser)return;
+  $('#cpUser').textContent=`${currentUser.display_name}（${currentUser.username}）`;
+  $('#cpOld').value='';$('#cpNew').value='';$('#cpConfirm').value='';$('#cpStrength').textContent='';
+  modalErr('#cpErr','');$('#cpOk').style.display='none';
+  $('#pwdModal').classList.add('show');setTimeout(()=>$('#cpOld').focus(),30);
+}
+$('#btnChangePwd').addEventListener('click',openChangePwd);
+$('#cpNew').addEventListener('input',()=>pwStrength($('#cpNew').value,$('#cpStrength')));
+$('#cpSubmit').addEventListener('click',async()=>{
+  modalErr('#cpErr','');$('#cpOk').style.display='none';
+  const old_password=$('#cpOld').value,new_password=$('#cpNew').value,confirm=$('#cpConfirm').value;
+  if(!old_password){modalErr('#cpErr','请输入当前密码');return;}
+  if(new_password.length<6){modalErr('#cpErr','新密码长度不能少于 6 位');return;}
+  if(new_password!==confirm){modalErr('#cpErr','两次输入的新密码不一致');return;}
+  try{
+    const d=await api('/api/auth/change-password',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({old_password,new_password})});
+    $('#cpOk').textContent=d.message||'密码已修改';$('#cpOk').style.display='block';
+    $('#cpOld').value='';$('#cpNew').value='';$('#cpConfirm').value='';$('#cpStrength').textContent='';
+    await refreshDemoAccounts();
+    setTimeout(()=>{closeModals();toast('密码修改成功，下次登录请使用新密码');},700);
+  }catch(e){modalErr('#cpErr',e.message);}
+});
 $('#loginForm').addEventListener('submit',e=>{e.preventDefault();doLogin();});
 $('#btnPwToggle').addEventListener('click',()=>{
   const p=$('#loginPass');const show=p.type==='password';p.type=show?'text':'password';$('#btnPwToggle').textContent=show?'隐藏':'显示';

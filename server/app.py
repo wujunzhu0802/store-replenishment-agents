@@ -83,6 +83,21 @@ class LoginRequest(BaseModel):
     password: str
 
 
+class ResetChallengeRequest(BaseModel):
+    username: str
+
+
+class ResetPasswordRequest(BaseModel):
+    username: str
+    answer: str
+    new_password: str
+
+
+class ChangePasswordRequest(BaseModel):
+    old_password: str
+    new_password: str
+
+
 def _require_bearer_if_present(authorization: Optional[str]) -> None:
     """Validate a token when supplied, while keeping legacy unauthenticated calls working."""
     token = auth.bearer_token(authorization)
@@ -108,8 +123,35 @@ def auth_demo_accounts() -> Dict[str, Any]:
 @app.post("/api/auth/login")
 def auth_login(req: LoginRequest) -> Dict[str, Any]:
     result = auth.login(req.username, req.password)
-    if not result:
-        raise HTTPException(status_code=401, detail="账号或密码错误，请核对后重试")
+    if not result["ok"]:
+        raise HTTPException(status_code=401, detail=result["error"])
+    return {"token": result["token"], "user": result["user"]}
+
+
+@app.post("/api/auth/reset-challenge")
+def auth_reset_challenge(req: ResetChallengeRequest) -> Dict[str, Any]:
+    challenge = auth.reset_challenge(req.username)
+    if not challenge:
+        raise HTTPException(status_code=404, detail="账号不存在，请核对后重试")
+    return challenge
+
+
+@app.post("/api/auth/reset-password")
+def auth_reset_password(req: ResetPasswordRequest) -> Dict[str, Any]:
+    result = auth.reset_password(req.username, req.answer, req.new_password)
+    if not result["ok"]:
+        raise HTTPException(status_code=400, detail=result["error"])
+    return result
+
+
+@app.post("/api/auth/change-password")
+def auth_change_password(
+    req: ChangePasswordRequest,
+    authorization: Optional[str] = Header(default=None),
+) -> Dict[str, Any]:
+    result = auth.change_password(auth.bearer_token(authorization), req.old_password, req.new_password)
+    if not result["ok"]:
+        raise HTTPException(status_code=400, detail=result["error"])
     return result
 
 

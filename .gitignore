@@ -4,3 +4,4 @@ __pycache__/
 logs/*.jsonl
 kb/kb.sqlite3
 data/workbench.sqlite3
+data/auth_users.json
