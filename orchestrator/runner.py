@@ -153,7 +153,7 @@ def run(snapshot: Dict[str, Any], audit_path: Optional[str] = "logs/audit.jsonl"
 
             tasks.append((agent_id, execute))
 
-        results = fanout(tasks)
+        results = fanout(tasks, task_id=task_id, snapshot_at=snapshot_at)
         for result in results:
             logger.log(result)
         decision = merge(results, fanout_ids, snapshot_at)

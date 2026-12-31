@@ -36,10 +36,23 @@ def validate_delegation(delegation: Delegation) -> Dict[str, Any]:
     if delegation.snapshot_at and delegation.context.get("snapshot_at") != delegation.snapshot_at:
         errors.append("delegation snapshot_at does not match context snapshot_at")
 
+    permissions = data.get("permissions")
+    if permissions is not None:
+        if not isinstance(permissions, dict):
+            errors.append("permissions must be a dict")
+        else:
+            if permissions.get("auto_write_external") is True:
+                errors.append("forbidden auto_write_external=true in delegation permissions")
+            for key in ("read", "write"):
+                if key in permissions and not isinstance(permissions[key], list):
+                    errors.append(f"permissions.{key} must be a list")
+    if "completion_criteria" in data and not isinstance(data["completion_criteria"], list):
+        errors.append("completion_criteria must be a list")
+
     if errors:
         raise ValidationError("; ".join(errors))
 
-    return {"valid": True, "fields": REQUIRED_DELEGATION_FIELDS}
+    return {"valid": True, "fields": REQUIRED_DELEGATION_FIELDS, "external_write_blocked": True}
 
 
 def validate_snapshot_contract(snapshot: Dict[str, Any]) -> Dict[str, Any]:
