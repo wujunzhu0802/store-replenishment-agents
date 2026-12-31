@@ -15,6 +15,7 @@ output: 校验结果
 - 快照必须包含 `snapshot_at`、`target_store`、`sku_list`、`rules`。
 - 任何数据源自带的 `snapshot_at` 必须与根快照一致。
 - 委托单必须包含六个必填要素，且 `snapshot_at` 与 `context.snapshot_at` 一致。
+- `permissions.auto_write_external` 不得为 `true`；`permissions.read` / `permissions.write` / `completion_criteria` 类型必须为列表（治理红线：禁止 Agent 自动写外部系统）。
 
 ## 失败行为
 抛出 `ValidationError`，编排底座终止该任务并记录审计日志。

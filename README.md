@@ -61,17 +61,20 @@ PORT=8000 uvicorn server.app:app --host 0.0.0.0 --port $PORT
 
 ```bash
 python -m unittest discover -s tests -v
+python -c "from harness.evaluation import evaluate; print(evaluate())"
 python main.py --snapshot data/sample_snapshot.json
 ```
 
-运行结果包含每个 SKU 的 Agent 结果、汇合判定与审计摘要；审计日志默认追加到 `logs/audit.jsonl`。
+实测（2026-12-31）：单元测试 **46 通过 / 0 失败 / 0 跳过**；评估集 **6 通过 / 0 失败**。
 
-## 仓库状态
+运行结果包含每个 SKU 的 Agent 结果、汇合判定、逐路执行耗时 `execution_trace` 与审计摘要；审计日志默认追加到 `logs/audit.jsonl`，支持按 `task_id` / `agent_id` 倒查。
 
-已按成员顺序分 5 次提交完成全部实现：
+## 仓库状态与提交归属（按实说明）
 
-- [x] 组长（吴君竹，9f71e44）：编排底座 3 个 Skill + A1 销售速度测算 Agent 与 Skill
-- [x] 成员 A（季茹意，3c982b6）：本店库存核查 Agent 与 Skill
-- [x] 成员 B（王星童，78d55e6）：在途货追踪 Agent 与 Skill
-- [x] 成员 C（雷施佳，52a03cb）：邻店可调匹配 Agent 与 Skill
-- [x] 成员 D（张诗卉，012cc4e）：补货建议草稿 Agent 与 Skill
+主线功能按成员负责顺序分 5 次提交落地，但**这 5 次提交均由组长账号 `wujunzhu0802` 统一推送，其他成员暂无本人账号提交记录**；成员姓名与负责模块对应关系见 [docs/COMMIT_OWNERS.md](docs/COMMIT_OWNERS.md)。考核前请各成员以本人账号提交自己模块的测试或文档改进，并准备现场讲解、修改所负责 Agent。
+
+- [x] 组长（吴君竹，9f71e44）：编排底座 3 个 Skill + A1 销售速度测算 Agent 与 Skill + 工作台；迭代 81a8a42（契约与汇合守卫）、bbe14c0（A1 输入校验与审计并发安全）、ab18555（执行追踪与重复 SKU 守卫）
+- [x] A2 本店库存核查 Agent 与 Skill（3c982b6，季茹意负责，组长代提交）
+- [x] A3 在途货追踪 Agent 与 Skill（78d55e6，王星童负责，组长代提交）
+- [x] A4 邻店可调匹配 Agent 与 Skill（52a03cb，雷施佳负责，组长代提交）
+- [x] A5 补货建议草稿 Agent 与 Skill（012cc4e，张诗卉负责，组长代提交）
