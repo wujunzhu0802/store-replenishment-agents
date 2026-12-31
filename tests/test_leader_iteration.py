@@ -1,9 +1,15 @@
 """Regression tests for team lead iteration: contract guard, fanout traceability and merge."""
 
+import json
+import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 from core.models import AgentResult, Delegation
 from skills.fanout_orchestrator.orchestrator import fanout, merge
+from skills.replenishment_audit_logger.logger import AuditLogger
+from skills.sales_velocity_estimator.estimator import estimate
 from skills.snapshot_contract_validator.validator import (
     ValidationError,
     validate_delegation,
@@ -67,6 +73,70 @@ class FanoutMergeIterationTests(unittest.TestCase):
         self.assertEqual(decision["action"], "人工决策")
         self.assertEqual(decision["needs_review_agents"], ["A2"])
         self.assertTrue(any("needs_review" in r for r in decision["degraded_reasons"]))
+
+
+class EstimatorHardeningTests(unittest.TestCase):
+    def test_negative_and_non_numeric_records_force_review(self):
+        metrics = estimate([10, -3, "bad", 12, 14, 16, 18])
+        self.assertEqual(metrics["status"], "needs_review")
+        self.assertEqual(metrics["invalid_records"], 2)
+        self.assertIn("invalid_sales_records", metrics["rules_hit"])
+        self.assertIsNone(metrics["daily_avg"])
+
+    def test_mixed_date_series_does_not_crash(self):
+        series = [
+            {"date": "2026-12-25", "qty": 10},
+            "bad-row",
+            {"date": "2026-12-26", "qty": 12},
+            {"date": "2026-12-27", "qty": 14},
+            {"date": "2026-12-28", "qty": True},
+        ]
+        metrics = estimate(series, promotion_dates=["2026-12-25"])
+        self.assertEqual(metrics["status"], "needs_review")
+        self.assertEqual(metrics["promotion_excluded_dates"], ["2026-12-25"])
+        self.assertEqual(metrics["invalid_records"], 2)
+
+    def test_invalid_rule_days_force_review(self):
+        metrics = estimate([10, 12, 14, 16, 18, 20, 22], rules={"safety_days": 0, "target_days": 7})
+        self.assertEqual(metrics["status"], "needs_review")
+        self.assertIn("invalid_rule_params", metrics["rules_hit"])
+        self.assertIsNone(metrics["target_demand"])
+
+    def test_promotion_excluded_dates_reported(self):
+        series = [
+            {"date": "2026-12-19", "qty": 10},
+            {"date": "2026-12-20", "qty": 99},
+            {"date": "2026-12-21", "qty": 10},
+            {"date": "2026-12-22", "qty": 10},
+        ]
+        metrics = estimate(series, promotion_dates=["2026-12-20"])
+        self.assertEqual(metrics["status"], "success")
+        self.assertEqual(metrics["promotion_excluded_dates"], ["2026-12-20"])
+        self.assertEqual(metrics["invalid_records"], 0)
+
+
+class AuditLoggerIterationTests(unittest.TestCase):
+    def test_parallel_writes_keep_jsonl_lines_intact(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "audit.jsonl"
+            logger = AuditLogger(str(path))
+            with ThreadPoolExecutor(max_workers=6) as pool:
+                list(pool.map(lambda i: logger.log(AgentResult("A1", f"t{i}", "s1", "success")), range(30)))
+            lines = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+            self.assertEqual(len(lines), 30)
+            self.assertEqual(len({r["task_id"] for r in lines}), 30)
+
+    def test_read_records_filters_and_replays_from_disk(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "audit.jsonl"
+            logger = AuditLogger(str(path))
+            logger.log(AgentResult("A1", "task-1", "s1", "success"))
+            logger.log(AgentResult("A2", "task-2", "s1", "failed"))
+            logger.log_human_override("task-1", "本店补货", "林岚")
+            self.assertEqual(len(logger.read_records(task_id="task-1")), 2)
+            self.assertEqual(len(logger.read_records(agent_id="A2")), 1)
+            fresh = AuditLogger(str(path))
+            self.assertEqual(len(fresh.read_records()), 3)
 
 
 if __name__ == "__main__":

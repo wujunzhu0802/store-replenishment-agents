@@ -5,39 +5,85 @@ import statistics
 from typing import Any, Dict, List, Optional, Sequence
 
 
+def _is_valid_qty(value: Any) -> bool:
+    """Reject booleans, non-numbers and negative quantities explicitly."""
+    return (
+        isinstance(value, (int, float))
+        and not isinstance(value, bool)
+        and value >= 0
+        and math.isfinite(value)
+    )
+
+
 def _extract_values(
     series: Sequence[Any],
     promotion_dates: Optional[Sequence[str]],
 ) -> Dict[str, Any]:
-    """Accept either plain numbers or date-quantity dicts."""
+    """Accept either plain numbers or date-quantity dicts, never silently drop bad data."""
     promo = set(promotion_dates or [])
+    empty = {
+        "values": [],
+        "note": "销售流水为空",
+        "excluded_promotions": 0,
+        "promotion_excluded_dates": [],
+        "invalid_records": 0,
+    }
     if not series:
-        return {"values": [], "note": "销售流水为空", "excluded_promotions": 0}
+        return empty
 
     if isinstance(series[0], dict):
         values = []
-        excluded = 0
+        excluded_dates = []
+        invalid = 0
         for item in series:
-            if item.get("date") in promo:
-                excluded += 1
+            if not isinstance(item, dict):
+                invalid += 1
+                continue
+            date = item.get("date")
+            if date in promo:
+                excluded_dates.append(date)
                 continue
             qty = item.get("qty")
-            if isinstance(qty, (int, float)) and qty >= 0:
-                values.append(qty)
+            if _is_valid_qty(qty):
+                values.append(float(qty))
+            else:
+                invalid += 1
         note = (
-            f"已按促销日剔除 {excluded} 条记录"
+            f"已按促销日剔除 {len(excluded_dates)} 条记录"
             if promo
             else "提供日期级流水，未配置促销日"
         )
-        return {"values": values, "note": note, "excluded_promotions": excluded}
+        if invalid:
+            note += f"；发现 {invalid} 条非法销量记录"
+        return {
+            "values": values,
+            "note": note,
+            "excluded_promotions": len(excluded_dates),
+            "promotion_excluded_dates": excluded_dates,
+            "invalid_records": invalid,
+        }
 
-    values = [float(x) for x in series if isinstance(x, (int, float)) and x >= 0]
+    values = []
+    invalid = 0
+    for x in series:
+        if _is_valid_qty(x):
+            values.append(float(x))
+        else:
+            invalid += 1
     note = (
         "当前为无日期的 7 日汇总数组，促销日剔除规则需日期级流水；本次按完整区间统计"
         if promo
         else "按完整 7 日区间统计"
     )
-    return {"values": values, "note": note, "excluded_promotions": 0}
+    if invalid:
+        note += f"；发现 {invalid} 条非法销量记录"
+    return {
+        "values": values,
+        "note": note,
+        "excluded_promotions": 0,
+        "promotion_excluded_dates": [],
+        "invalid_records": invalid,
+    }
 
 
 def estimate(
@@ -56,12 +102,43 @@ def estimate(
     if extracted["excluded_promotions"] > 0:
         rules_hit.append("promotion_day_excluded")
 
+    invalid_records = extracted["invalid_records"]
+    invalid_params = not (
+        _is_valid_qty(safety_days)
+        and safety_days > 0
+        and _is_valid_qty(target_days)
+        and target_days > 0
+    )
+    if invalid_records:
+        rules_hit.append("invalid_sales_records")
+    if invalid_params:
+        rules_hit.append("invalid_rule_params")
+
+    common_fields = {
+        "valid_days": len(values),
+        "total": sum(values),
+        "promotion_excluded_dates": extracted["promotion_excluded_dates"],
+        "invalid_records": invalid_records,
+    }
+
+    if invalid_records or invalid_params:
+        return {
+            "status": "needs_review",
+            "daily_avg": None,
+            "trend": "unknown",
+            "spike": False,
+            "slow_moving": False,
+            "safety_demand": None,
+            "target_demand": None,
+            "note": extracted["note"] + "；存在非法输入，禁止硬算，需人工复核",
+            "rules_hit": rules_hit,
+            **common_fields,
+        }
+
     if len(values) < 3:
         return {
             "status": "needs_review",
-            "valid_days": len(values),
             "daily_avg": None,
-            "total": sum(values),
             "trend": "unknown",
             "spike": False,
             "slow_moving": False,
@@ -69,6 +146,7 @@ def estimate(
             "target_demand": None,
             "note": extracted["note"] + "；有效天数不足 3 天，需人工复核",
             "rules_hit": rules_hit + ["insufficient_valid_days"],
+            **common_fields,
         }
 
     daily_avg = sum(values) / len(values)
@@ -95,9 +173,7 @@ def estimate(
 
     return {
         "status": "success",
-        "valid_days": len(values),
         "daily_avg": round(daily_avg, 2),
-        "total": sum(values),
         "trend": trend,
         "spike": spike,
         "slow_moving": slow_moving,
@@ -105,4 +181,5 @@ def estimate(
         "target_demand": math.ceil(daily_avg * target_days),
         "note": extracted["note"],
         "rules_hit": rules_hit,
+        **common_fields,
     }
