@@ -31,9 +31,23 @@
 3. 现货与在途分开计算，避免把在途货当成现货。
 4. 系统只输出「调拨单草稿」，**不直接改库存、不自动下采购单**；需店长和区域经理确认。
 
-## 本地运行
+## 可演示 MVP（FastAPI + Harness 工程 + 知识库系统）
 
-仅依赖 Python 3 标准库，无需安装第三方包：
+核心五路 Agent 仅依赖 Python 3 标准库；演示站与知识库使用 FastAPI + Uvicorn + SQLite：
+
+```bash
+pip install -r requirements.txt
+PORT=8000 uvicorn server.app:app --host 0.0.0.0 --port $PORT
+# 浏览器打开 http://127.0.0.1:8000
+```
+
+演示站包含 7 个页面：项目总览、交互演示（6 个预设场景 + 可编辑快照 JSON）、知识库检索（中文二元 BM25）、Harness 与评估（6 场景断言）、团队分工、开发提示词预览与下载、案例库 50 个项目目录。
+
+- 系统开发提示词：[docs/DEVELOPMENT_PROMPT.md](docs/DEVELOPMENT_PROMPT.md)，Word 版：[docs/门店补货与库存调拨_系统开发提示词.docx](docs/门店补货与库存调拨_系统开发提示词.docx)
+- 知识库文档位于 `kb/documents/`，启动时自动构建 `kb/kb.sqlite3` 索引。
+- Harness 层位于 `harness/`，提供契约守卫、知识证据注入、人工确认闸门与评估集。
+
+## 本地运行（命令行）
 
 ```bash
 python -m unittest discover -s tests -v

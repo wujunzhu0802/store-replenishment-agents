@@ -1,0 +1,189 @@
+"""FastAPI MVP demo: project portal + interactive five-agent replenishment harness."""
+
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+
+from harness.contracts import check_contract
+from harness.evaluation import evaluate
+from harness.runner import get_agent_specs, run as harness_run
+from harness.scenarios import build_scenarios, get_scenario
+from kb.store import get_kb
+
+ROOT = Path(__file__).resolve().parents[1]
+STATIC = Path(__file__).resolve().parent / "static"
+CATALOG_PATH = Path(__file__).resolve().parent / "catalog.json"
+PROMPT_MD = ROOT / "docs" / "DEVELOPMENT_PROMPT.md"
+PROMPT_DOCX = ROOT / "docs" / "门店补货与库存调拨_系统开发提示词.docx"
+AUDIT_LOG = ROOT / "logs" / "audit.jsonl"
+
+app = FastAPI(title="门店补货与库存调拨 · 多智能体 MVP 演示", version="1.0.0")
+app.mount("/static", StaticFiles(directory=str(STATIC)), name="static")
+
+
+class RunRequest(BaseModel):
+    scenario_key: Optional[str] = None
+    snapshot: Optional[Dict[str, Any]] = None
+
+
+class ContractRequest(BaseModel):
+    snapshot: Dict[str, Any]
+
+
+class SearchRequest(BaseModel):
+    q: str
+    top_k: int = 5
+
+
+def _catalog() -> List[Dict[str, Any]]:
+    with CATALOG_PATH.open("r", encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+@app.get("/", response_class=HTMLResponse)
+def index() -> FileResponse:
+    return FileResponse(str(STATIC / "index.html"))
+
+
+@app.get("/api/health")
+def health() -> Dict[str, Any]:
+    kb = get_kb()
+    return {
+        "status": "ok",
+        "service": "store-replenishment-mvp",
+        "agents": 5,
+        "skills": 8,
+        "kb_documents": len(kb.documents()),
+        "kb_chunks": len(kb.chunks()),
+        "catalog_projects": len(_catalog()),
+    }
+
+
+@app.get("/api/project")
+def project_info() -> Dict[str, Any]:
+    catalog = _catalog()
+    return {
+        "title": "门店补货与库存调拨",
+        "one_liner": "面向连锁门店的补货与库存调拨多智能体系统，并行测算销售速度、现有库存、在途货和邻店可调货，汇合生成经人工确认的补货调拨建议。",
+        "catalog_total": len(catalog),
+        "difficulty": 2,
+        "mode": "并行扇出",
+        "duration": "3-4 天",
+        "industry": "零售",
+        "github": "https://github.com/wujunzhu0802/store-replenishment-agents",
+        "tech_stack": ["FastAPI", "Harness 工程", "知识库系统 (SQLite + CJK Bigram BM25)", "Python 标准库多智能体"],
+        "agent_specs": get_agent_specs(),
+    }
+
+
+@app.get("/api/catalog")
+def catalog(q: str = "", industry: str = "", mode: str = "") -> Dict[str, Any]:
+    items = _catalog()
+    if q:
+        q = q.lower()
+        items = [x for x in items if q in x["title"].lower() or q in x["background"].lower()
+                 or q in x["id"].lower() or q in x["industry"].lower()]
+    if industry:
+        items = [x for x in items if industry in x["industry"] or industry in x.get("category", "")]
+    if mode:
+        items = [x for x in items if x["mode"] == mode]
+    return {"total": len(items), "items": items}
+
+
+@app.get("/api/scenarios")
+def scenarios() -> List[Dict[str, Any]]:
+    return build_scenarios()
+
+
+@app.post("/api/mvp/run")
+def mvp_run(req: RunRequest) -> Dict[str, Any]:
+    snapshot = req.snapshot
+    if snapshot is None:
+        if not req.scenario_key:
+            raise HTTPException(status_code=400, detail="请提供 scenario_key 或 snapshot")
+        scenario = get_scenario(req.scenario_key)
+        if not scenario:
+            raise HTTPException(status_code=404, detail=f"场景不存在: {req.scenario_key}")
+        snapshot = scenario["snapshot"]
+    try:
+        return harness_run(snapshot, audit_path=None)
+    except Exception as exc:  # noqa: BLE001 - convert to structured API rejection
+        return {
+            "status": "rejected",
+            "stage": "contract_guard",
+            "error": str(exc),
+            "contract": check_contract(snapshot),
+            "approval_gate": {"gate": "BLOCKED", "external_write_enabled": False},
+        }
+
+
+@app.post("/api/harness/contracts")
+def contracts(req: ContractRequest) -> Dict[str, Any]:
+    return check_contract(req.snapshot)
+
+
+@app.get("/api/harness/specs")
+def specs() -> List[Dict[str, Any]]:
+    return get_agent_specs()
+
+
+@app.post("/api/harness/evaluate")
+def run_evaluation() -> Dict[str, Any]:
+    return evaluate()
+
+
+@app.get("/api/kb/documents")
+def kb_documents() -> Dict[str, Any]:
+    kb = get_kb()
+    return {"total": len(kb.documents()), "documents": kb.documents(),
+            "chunks": len(kb.chunks())}
+
+
+@app.get("/api/kb/search")
+def kb_search(q: str = "", top_k: int = 5) -> Dict[str, Any]:
+    kb = get_kb()
+    hits = kb.search(q, top_k=top_k) if q.strip() else []
+    return {"query": q, "total": len(hits), "results": hits}
+
+
+@app.post("/api/kb/search")
+def kb_search_post(req: SearchRequest) -> Dict[str, Any]:
+    return kb_search(req.q, req.top_k)
+
+
+@app.get("/api/audit")
+def audit(limit: int = 20) -> Dict[str, Any]:
+    lines: List[str] = []
+    if AUDIT_LOG.exists():
+        lines = AUDIT_LOG.read_text(encoding="utf-8").splitlines()[-limit:]
+    return {"count": len(lines), "records": [json.loads(x) for x in lines if x.strip()]}
+
+
+@app.get("/api/prompt")
+def prompt_text() -> Dict[str, Any]:
+    if not PROMPT_MD.exists():
+        raise HTTPException(status_code=404, detail="提示词文档尚未生成")
+    return {"title": "门店补货与库存调拨 · 系统开发提示词",
+            "content": PROMPT_MD.read_text(encoding="utf-8"),
+            "docx_available": PROMPT_DOCX.exists()}
+
+
+@app.get("/api/prompt/download")
+def prompt_download() -> FileResponse:
+    if not PROMPT_DOCX.exists():
+        raise HTTPException(status_code=404, detail="docx 文档尚未生成")
+    return FileResponse(str(PROMPT_DOCX), media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                        filename=PROMPT_DOCX.name)
+
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="0.0.0.0", port=int(os.environ.get("PORT", "8000")))

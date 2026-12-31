@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>门店补货与库存调拨 · 多智能体 MVP 演示站</title>
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+<style>
+:root{--bg:#f6f8fb;--surface:#ffffff;--ink:#162033;--muted:#5b6b82;--line:#e3e9f2;--brand:#2563eb;--brand-soft:#eaf1ff;--ok:#0f9d58;--ok-soft:#e7f7ee;--warn:#d97706;--warn-soft:#fff4e5;--bad:#dc2626;--bad-soft:#fdeaea;--shadow:0 8px 28px rgba(22,32,51,.06);--radius:14px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+a{color:var(--brand);text-decoration:none}
+.topbar{background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+.topbar-in{max-width:1240px;margin:auto;padding:16px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:40px;height:40px;border-radius:11px;background:linear-gradient(135deg,#2563eb,#60a5fa);color:#fff;display:grid;place-items:center;font-weight:800;font-size:17px;letter-spacing:-.5px}
+.brand h1{font-size:18px;margin:0;letter-spacing:-.2px}
+.brand p{margin:2px 0 0;color:var(--muted);font-size:12px}
+.pills{display:flex;gap:6px;flex-wrap:wrap}
+.pill{font-size:11px;padding:4px 9px;border-radius:999px;background:var(--brand-soft);color:var(--brand);font-weight:600}
+.pill.g{background:var(--ok-soft);color:var(--ok)}
+.tabs{max-width:1240px;margin:auto;padding:0 24px;display:flex;gap:4px;overflow-x:auto}
+.tab{border:0;background:transparent;padding:12px 15px;cursor:pointer;color:var(--muted);font-weight:600;font-size:14px;white-space:nowrap;border-bottom:2px solid transparent}
+.tab:hover{color:var(--brand)}
+.tab.active{color:var(--brand);border-bottom-color:var(--brand)}
+main{max-width:1240px;margin:24px auto 60px;padding:0 24px}
+section{display:none}
+section.active{display:block}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px}
+.card+.card{margin-top:16px}
+h2{margin:0 0 14px;font-size:19px;letter-spacing:-.3px}
+h3{margin:0 0 10px;font-size:15px}
+h4{margin:0 0 6px;font-size:13px;color:var(--muted)}
+p{margin:0 0 10px}
+.muted{color:var(--muted)}
+.hero{background:linear-gradient(125deg,#152544 0%,#1d3b73 60%,#2563eb 100%);color:#fff;border-radius:18px;padding:30px 32px;box-shadow:var(--shadow)}
+.hero .eyebrow{font-size:12px;letter-spacing:1.2px;text-transform:uppercase;color:#a8c6ff;font-weight:700}
+.hero h2{color:#fff;font-size:25px;margin:8px 0 12px}
+.hero .one{font-size:16px;color:#e6efff;max-width:880px}
+.hero .meta{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.hero .meta span{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);padding:5px 11px;border-radius:999px;font-size:12px}
+.grid{display:grid;gap:16px}
+.g4{grid-template-columns:repeat(4,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g2{grid-template-columns:repeat(2,1fr)}
+@media(max-width:900px){.g4,.g3,.g2{grid-template-columns:1fr}}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px}
+.stat .n{font-size:26px;font-weight:800;color:var(--brand);line-height:1.2}
+.stat .l{font-size:12px;color:var(--muted);margin-top:3px}
+.badge{display:inline-block;font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px;background:var(--brand-soft);color:var(--brand)}
+.badge.ok{background:var(--ok-soft);color:var(--ok)}
+.badge.warn{background:var(--warn-soft);color:var(--warn)}
+.badge.bad{background:var(--bad-soft);color:var(--bad)}
+.badge.grey{background:#eef1f6;color:var(--muted)}
+.btn{border:0;background:var(--brand);color:#fff;padding:10px 18px;border-radius:9px;cursor:pointer;font-weight:700;font-size:14px;box-shadow:0 4px 12px rgba(37,99,235,.22)}
+.btn:hover{background:#1d4ed8}
+.btn.sec{background:#eef3fb;color:var(--brand);box-shadow:none}
+.btn.sec:hover{background:#e2ecfa}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+input,textarea,select{width:100%;font:inherit;border:1px solid var(--line);border-radius:9px;padding:9px 12px;background:#fff;color:var(--ink)}
+textarea{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12.5px;line-height:1.5;min-height:260px}
+label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.scenarios{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media(max-width:900px){.scenarios{grid-template-columns:1fr}}
+.sc{border:1.5px solid var(--line);border-radius:11px;padding:12px 14px;cursor:pointer;background:#fff;transition:.15s}
+.sc:hover{border-color:#93b4f8}
+.sc.active{border-color:var(--brand);background:var(--brand-soft)}
+.sc .t{font-weight:700;font-size:14px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.sc .d{font-size:12px;color:var(--muted);margin-top:5px}
+.flow{width:100%;height:auto;display:block}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:700;font-size:12px;background:#f8fafc}
+pre{white-space:pre-wrap;word-break:break-word;margin:0;font-size:12.5px}
+.agent{border:1px solid var(--line);border-radius:11px;padding:13px 15px;background:#fff}
+.agent .head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.agent .id{font-weight:800;color:var(--brand);font-size:13px}
+.kv{display:grid;grid-template-columns:130px 1fr;gap:4px 10px;font-size:12.5px}
+.kv .k{color:var(--muted)}
+.cite{font-size:11.5px;color:var(--brand);background:var(--brand-soft);padding:2px 7px;border-radius:5px;display:inline-block;margin:2px 4px 2px 0}
+.ref{font-size:11.5px;color:#475569;background:#f1f5f9;padding:2px 7px;border-radius:5px;display:inline-block;margin:2px 4px 2px 0}
+.draft{border-left:4px solid var(--brand);background:#f8fbff;border-radius:0 11px 11px 0;padding:16px}
+.gate{display:flex;gap:10px;align-items:flex-start;background:var(--warn-soft);border:1px solid #f7d9a8;color:#8a5200;border-radius:10px;padding:12px 14px;font-size:13px;margin-top:12px}
+.gate.block{background:var(--bad-soft);border-color:#f3b8b8;color:#991b1b}
+.member{border:1px solid var(--line);border-radius:12px;padding:16px;background:#fff}
+.member h3{margin-bottom:10px;color:var(--brand)}
+.boldline{margin:0 0 10px;font-size:13.5px}
+.boldline b{color:var(--ink)}
+.doc{border:1px solid var(--line);border-radius:10px;padding:11px 13px;cursor:pointer;background:#fff}
+.doc.active{border-color:var(--brand);background:var(--brand-soft)}
+.doc .t{font-weight:700;font-size:13.5px}
+.doc .m{font-size:11px;color:var(--muted);margin-top:2px}
+.hit{border-bottom:1px solid var(--line);padding:12px 0}
+.hit:last-child{border-bottom:0}
+.hit .h{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.hit .s{font-size:12px;color:var(--muted);margin-top:4px}
+.prompt-box{max-height:620px;overflow:auto;background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:18px;font-size:13px}
+.prompt-box pre{font-family:inherit;white-space:pre-wrap;font-size:13px;line-height:1.75}
+.empty{color:var(--muted);text-align:center;padding:32px;font-size:13px}
+code{background:#eef2f7;padding:1px 5px;border-radius:4px;font-size:12px}
+.footer{text-align:center;color:var(--muted);font-size:12px;padding:24px}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand"><div class="logo">RB</div><div><h1>门店补货与库存调拨 · 多智能体 MVP</h1><p>FastAPI · Harness 工程 · 知识库系统 · 5 Agent / 8 Skill</p></div></div>
+    <div class="pills"><span class="pill">综合项目 #10</span><span class="pill">并行扇出</span><span class="pill g">可交互演示</span></div>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button class="tab active" data-tab="overview">项目总览</button>
+    <button class="tab" data-tab="mvp">交互演示</button>
+    <button class="tab" data-tab="kb">知识库系统</button>
+    <button class="tab" data-tab="harness">Harness 与评估</button>
+    <button class="tab" data-tab="team">团队分工</button>
+    <button class="tab" data-tab="prompt">开发提示词</button>
+    <button class="tab" data-tab="catalog">项目目录（50）</button>
+  </nav>
+</header>
+
+<main>
+<section id="overview" class="active">
+  <div class="hero">
+    <div class="eyebrow">MULTI-AGENT SYSTEM · MVP DEMO</div>
+    <h2>门店补货与库存调拨</h2>
+    <div class="one" id="oneLiner">面向连锁门店的补货与库存调拨多智能体系统，并行测算销售速度、现有库存、在途货和邻店可调货，汇合生成经人工确认的补货调拨建议。</div>
+    <div class="meta"><span>难度 2 · 入门偏进阶</span><span>3-4 天</span><span>零售行业</span><span>5 人团队</span><span>默认只读、人工确认</span></div>
+  </div>
+  <div class="grid g4" style="margin-top:16px">
+    <div class="stat"><div class="n">5</div><div class="l">子 Agent（A1–A5）</div></div>
+    <div class="stat"><div class="n">8</div><div class="l">自研 Skill</div></div>
+    <div class="stat"><div class="n" id="statKb">6</div><div class="l">知识库文档（BM25 检索）</div></div>
+    <div class="stat"><div class="n" id="statCatalog">50</div><div class="l">案例库综合项目</div></div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h2>系统执行架构</h2>
+    <svg class="flow" viewBox="0 0 1100 300" xmlns="http://www.w3.org/2000/svg">
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#94a3b8"/></marker></defs>
+      <rect x="12" y="115" width="160" height="68" rx="10" fill="#eaf1ff" stroke="#2563eb"/>
+      <text x="92" y="143" text-anchor="middle" font-size="13" font-weight="700" fill="#162033">统一快照输入</text>
+      <text x="92" y="163" text-anchor="middle" font-size="11" fill="#5b6b82">snapshot_at 锁定</text>
+      <line x1="172" y1="149" x2="222" y2="149" stroke="#94a3b8" stroke-width="2" marker-end="url(#ar)"/>
+      <rect x="226" y="115" width="160" height="68" rx="10" fill="#eaf1ff" stroke="#2563eb"/>
+      <text x="306" y="143" text-anchor="middle" font-size="13" font-weight="700" fill="#162033">Harness 契约校验</text>
+      <text x="306" y="163" text-anchor="middle" font-size="11" fill="#5b6b82">六要素 + 一致性</text>
+      <line x1="386" y1="149" x2="430" y2="149" stroke="#94a3b8" stroke-width="2" marker-end="url(#ar)"/>
+      <g font-size="12" font-weight="700" fill="#162033" text-anchor="middle">
+        <rect x="434" y="20" width="160" height="52" rx="9" fill="#fff" stroke="#93b4f8"/><text x="514" y="43">A1 销售速度测算</text><text x="514" y="60" font-size="10" fill="#5b6b82" font-weight="400">促销日剔除 / 趋势</text>
+        <rect x="434" y="88" width="160" height="52" rx="9" fill="#fff" stroke="#93b4f8"/><text x="514" y="111">A2 本店库存核查</text><text x="514" y="128" font-size="10" fill="#5b6b82" font-weight="400">现货与在途分离</text>
+        <rect x="434" y="156" width="160" height="52" rx="9" fill="#fff" stroke="#93b4f8"/><text x="514" y="179">A3 在途货追踪</text><text x="514" y="196" font-size="10" fill="#5b6b82" font-weight="400">ETA / 延迟风险</text>
+        <rect x="434" y="224" width="160" height="52" rx="9" fill="#fff" stroke="#93b4f8"/><text x="514" y="247">A4 邻店可调匹配</text><text x="514" y="264" font-size="10" fill="#5b6b82" font-weight="400">可调清单 / 规则</text>
+      </g>
+      <g stroke="#94a3b8" stroke-width="1.8" fill="none" marker-end="url(#ar)">
+        <path d="M386 149 Q410 46 432 46"/><path d="M386 149 Q410 114 432 114"/><path d="M386 149 Q410 182 432 182"/><path d="M386 149 Q410 250 432 250"/>
+        <path d="M594 46 Q616 149 638 149"/><path d="M594 114 Q616 149 638 149"/><path d="M594 182 Q616 149 638 149"/><path d="M594 250 Q616 149 638 149"/>
+      </g>
+      <rect x="642" y="115" width="150" height="68" rx="10" fill="#e7f7ee" stroke="#0f9d58"/>
+      <text x="717" y="143" text-anchor="middle" font-size="13" font-weight="700" fill="#162033">汇合与降级</text>
+      <text x="717" y="163" text-anchor="middle" font-size="11" fill="#5b6b82">失败 → 人工决策</text>
+      <line x1="792" y1="149" x2="834" y2="149" stroke="#94a3b8" stroke-width="2" marker-end="url(#ar)"/>
+      <rect x="838" y="115" width="120" height="68" rx="10" fill="#fff" stroke="#2563eb"/>
+      <text x="898" y="143" text-anchor="middle" font-size="13" font-weight="700" fill="#162033">A5 建议草稿</text>
+      <text x="898" y="163" text-anchor="middle" font-size="11" fill="#5b6b82">三选一 + 引用</text>
+      <line x1="958" y1="149" x2="994" y2="149" stroke="#94a3b8" stroke-width="2" marker-end="url(#ar)"/>
+      <rect x="998" y="115" width="90" height="68" rx="10" fill="#fff4e5" stroke="#d97706"/>
+      <text x="1043" y="143" text-anchor="middle" font-size="12" font-weight="700" fill="#162033">人工确认</text>
+      <text x="1043" y="163" text-anchor="middle" font-size="10" fill="#5b6b82">店长/区域经理</text>
+    </svg>
+  </div>
+  <div class="grid g2">
+    <div class="card"><h3>核心治理规则</h3><ul style="margin:0;padding-left:20px;font-size:13.5px">
+      <li>四路必须使用同一时间快照，不允许混算不同日期数据。</li>
+      <li>任一路失败或数据缺失都显式标注，不静默补零、不默认够用。</li>
+      <li>现货与在途分开计算，延迟在途不得抵消当前缺口。</li>
+      <li>只输出调拨单草稿，不自动改库存、不自动下采购单。</li>
+      <li>每条建议必须可追溯到证据引用、命中规则与知识库条目。</li>
+    </ul></div>
+    <div class="card"><h3>三层工程底座</h3><ul style="margin:0;padding-left:20px;font-size:13.5px">
+      <li><b>FastAPI</b>：门户、知识库检索、MVP 运行、契约检查与评估接口。</li>
+      <li><b>Harness 工程</b>：契约守卫、并行扇出、失败降级、人工确认闸门、评估集与审计日志。</li>
+      <li><b>知识库系统</b>：Markdown 入库分块 → SQLite 中文二元索引 → BM25 检索 → Agent 证据引用。</li>
+    </ul></div>
+  </div>
+</section>
+
+<section id="mvp">
+  <div class="card">
+    <h2>选择演示场景</h2>
+    <p class="muted" style="font-size:13px">点击场景后可直接运行，或在下方编辑快照 JSON 做自定义推演。</p>
+    <div class="scenarios" id="scenarios"></div>
+    <div class="row" style="margin-top:16px">
+      <button class="btn" id="runBtn">▶ 运行五路 MVP 推演</button>
+      <button class="btn sec" id="resetBtn">恢复当前场景快照</button>
+      <span class="muted" id="runHint" style="font-size:12px"></span>
+    </div>
+    <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:700;font-size:13px;color:var(--brand)">查看 / 编辑输入快照 JSON</summary>
+      <textarea id="snapshotInput" style="margin-top:10px"></textarea>
+    </details>
+  </div>
+  <div id="resultArea"></div>
+</section>
+
+<section id="kb">
+  <div class="card">
+    <h2>知识库检索（SQLite + 中文二元 BM25）</h2>
+    <div class="row"><input id="kbQuery" placeholder="试试搜索：促销日剔除 / 人工确认 / 延迟在途 / 调拨规则" style="flex:1;min-width:240px"><button class="btn" id="kbBtn">检索</button></div>
+    <div id="kbDocs" class="row" style="margin-top:14px"></div>
+    <div id="kbResults" style="margin-top:12px"></div>
+  </div>
+</section>
+
+<section id="harness">
+  <div class="card">
+    <h2>Harness 评估集</h2>
+    <p class="muted" style="font-size:13px">对 6 个预设场景执行端到端断言，验证正常流程、风险场景与安全降级。</p>
+    <button class="btn" id="evalBtn">▶ 运行全部评估场景</button>
+    <div id="evalResults" style="margin-top:16px"></div>
+  </div>
+  <div class="card"><h2>委托契约与权限边界</h2><div id="contractArea" class="muted" style="font-size:13px">在「交互演示」运行一次后显示当前快照的契约校验结果。</div></div>
+  <div class="card"><h2>Agent 规格清单</h2><div id="specArea"></div></div>
+</section>
+
+<section id="team">
+  <div class="card"><h2>5 人子 Agent 与 Skill 分工</h2><div id="teamArea"></div></div>
+</section>
+
+<section id="prompt">
+  <div class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:14px">
+      <h2 style="margin:0">系统开发提示词（docx 同内容）</h2>
+      <a class="btn" href="/api/prompt/download" download>⬇ 下载 docx 文档</a>
+    </div>
+    <p class="muted" style="font-size:13px">按照此提示词即可从零完成 FastAPI + Harness 工程 + 知识库系统的可运行 MVP。</p>
+    <div class="prompt-box" id="promptBox"><div class="empty">加载中…</div></div>
+  </div>
+</section>
+
+<section id="catalog">
+  <div class="card">
+    <h2>综合项目案例库目录（50 项）</h2>
+    <p class="muted" style="font-size:13px">当前团队选定项为 <b>#10 门店补货与库存调拨</b>；其余项目展示案例库全貌，开发提示词文档按需生成。</p>
+    <div class="row" style="margin-bottom:14px">
+      <input id="catQ" placeholder="搜索项目名称 / 行业 / 痛点" style="flex:1;min-width:200px">
+      <select id="catMode" style="width:170px"><option value="">全部模式</option></select>
+      <span class="muted" id="catCount" style="font-size:12px"></span>
+    </div>
+    <div class="grid g3" id="catItems"></div>
+  </div>
+</section>
+<div class="footer">门店补货与库存调拨 · FastAPI + Harness 工程 + 知识库系统 · GitHub: wujunzhu0802/store-replenishment-agents</div>
+</main>
+
+<script>
+const $=(s)=>document.querySelector(s);
+const esc=(s)=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let scenarios=[],activeScenario=null,lastReport=null;
+
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('section').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active'); $('#'+b.dataset.tab).classList.add('active');
+  if(b.dataset.tab==='kb' && !$('#kbResults').innerHTML) doKbSearch('促销日剔除');
+  if(b.dataset.tab==='catalog' && !$('#catItems').innerHTML) loadCatalog();
+  if(b.dataset.tab==='prompt' && $('#promptBox').textContent.includes('加载中')) loadPrompt();
+  if(b.dataset.tab==='team' && !$('#teamArea').innerHTML) renderTeam();
+}));
+
+const statusBadge=(s)=>{
+  const map={'success':['ok','成功'],'needs_review':['warn','需复核'],'failed':['bad','失败'],
+             'ready':['ok','就绪'],'degraded':['warn','降级'],'partial':['warn','部分'],
+             'human_decision_required':['warn','人工决策'],'rejected':['bad','已拦截']};
+  const [cls,label]=map[s]||['grey',s];return `<span class="badge ${cls}">${esc(label)}</span>`;
+};
+
+function renderScenarios(){
+  $('#scenarios').innerHTML=scenarios.map((s,i)=>`<div class="sc ${i===0?'active':''}" data-key="${esc(s.key)}">
+    <div class="t"><span>${esc(s.name)}</span><span class="badge ${s.key==='normal'?'ok':'warn'}">${esc(s.badge)}</span></div>
+    <div class="d">${esc(s.description)}</div></div>`).join('');
+  document.querySelectorAll('.sc').forEach(el=>el.addEventListener('click',()=>{
+    document.querySelectorAll('.sc').forEach(x=>x.classList.remove('active'));el.classList.add('active');
+    activeScenario=scenarios.find(x=>x.key===el.dataset.key);
+    $('#snapshotInput').value=JSON.stringify(activeScenario.snapshot,null,2);
+    $('#runHint').textContent='';$('#resultArea').innerHTML='';
+  }));
+  activeScenario=scenarios[0];
+  $('#snapshotInput').value=JSON.stringify(activeScenario.snapshot,null,2);
+}
+
+async function runMvp(){
+  const btn=$('#runBtn');btn.disabled=true;btn.textContent='运行中…';
+  try{
+    let snap;
+    try{snap=JSON.parse($('#snapshotInput').value);}catch(e){alert('快照 JSON 格式有误：'+e.message);return;}
+    const res=await fetch('/api/mvp/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({snapshot:snap})});
+    const data=await res.json();lastReport=data;
+    renderReport(data);renderContract(data.contract);
+    $('#runHint').textContent=`任务 ${data.task_id||'已被拦截'} · 耗时 ${data.duration_ms??0} ms`;
+  }catch(e){$('#resultArea').innerHTML=`<div class="card"><div class="empty">运行失败：${esc(e.message)}</div></div>`;}
+  finally{btn.disabled=false;btn.textContent='▶ 运行五路 MVP 推演';}
+}
+
+function renderReport(d){
+  if(d.status==='rejected'){
+    $('#resultArea').innerHTML=`<div class="card"><h2>契约守卫拦截 <span class="badge bad">未启动 Agent</span></h2>
+      <p style="color:var(--bad)">${esc(d.error)}</p>
+      <div class="gate block"><b>人工确认闸门：BLOCKED</b><div>${esc(d.approval_gate?.message||'')}</div></div></div>`;
+    return;
+  }
+  let html=`<div class="card"><div class="row" style="justify-content:space-between">
+    <h2 style="margin:0">运行结果 ${statusBadge(d.status)}</h2>
+    <span class="muted" style="font-size:12px">${esc(d.task_id)} · 快照 ${esc(d.snapshot_at)} · ${d.duration_ms} ms</span></div>
+    <div class="row" style="margin-top:10px">${(d.registered_agents||[]).map(a=>`<span class="badge">${esc(a)}</span>`).join('')}
+    <span class="muted" style="font-size:12px">知识库：${d.kb_stats?.documents} 文档 / ${d.kb_stats?.chunks} 分块 · ${esc(d.kb_stats?.index)}</span></div></div>`;
+
+  for(const [sku,rep] of Object.entries(d.sku_reports||{})){
+    html+=`<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:12px">
+      <h3 style="margin:0">${esc(sku)} · 分诊结果 ${statusBadge(rep.sku_status)}</h3>
+      <span class="badge grey">汇合：${esc(rep.merge?.status)}</span></div>
+      <div class="grid g2">`;
+    for(const a of rep.agent_results){
+      const m=a.result?.metrics||{};
+      const metricLine=Object.entries(m).filter(([k])=>!['rules_hit','note','candidates','transfer_plan'].includes(k))
+        .slice(0,7).map(([k,v])=>`<div class="k">${esc(k)}</div><div>${esc(typeof v==='object'?JSON.stringify(v):v)}</div>`).join('');
+      html+=`<div class="agent"><div class="head"><span class="id">${esc(a.agent_id)} · ${esc((a.delegation?.target||'').split(' / ')[0])}</span>${statusBadge(a.status)}</div>
+        ${m.note?`<p style="font-size:12px;color:var(--muted);margin-bottom:8px">${esc(m.note)}</p>`:''}
+        <div class="kv">${metricLine}</div>
+        ${a.failure_reason?`<p style="font-size:12px;color:var(--bad);margin-top:6px">失败原因：${esc(a.failure_reason)}</p>`:''}
+        ${(a.rules_hit||[]).length?`<div style="margin-top:8px">${a.rules_hit.map(r=>`<span class="ref">${esc(r)}</span>`).join('')}</div>`:''}
+        ${(a.evidence_refs||[]).length?`<div style="margin-top:6px">证据：${a.evidence_refs.map(r=>`<span class="ref">${esc(r)}</span>`).join('')}</div>`:''}
+        ${(a.kb_citations||[]).length?`<div style="margin-top:6px">知识库：${a.kb_citations.map(c=>`<span class="cite" title="${esc(c.snippet)}">${esc(c.citation)}</span>`).join('')}</div>`:''}
+      </div>`;
+    }
+    html+=`</div>`;
+    const dr=rep.draft||{};
+    html+=`<div class="draft" style="margin-top:14px"><div class="row" style="justify-content:space-between">
+      <h4 style="margin:0;font-size:15px;color:var(--ink)">建议草稿：${esc(dr.action||'无')}</h4>
+      ${statusBadge(dr.status||'needs_review')}</div>
+      <p style="font-size:13px;margin-top:8px">${esc(dr.reason||'')}</p>
+      <div class="row" style="font-size:12.5px;gap:16px">
+        ${dr.transfer_qty!=null?`<span>邻店调拨：<b>${dr.transfer_qty}</b></span>`:''}
+        ${dr.purchase_qty!=null?`<span>本店补货：<b>${dr.purchase_qty}</b></span>`:''}
+        ${dr.gap_target!=null?`<span>目标缺口：<b>${dr.gap_target}</b></span>`:''}
+        ${(dr.transfer_plan||[]).length?`<span>调拨计划：${dr.transfer_plan.map(p=>`${esc(p.from_store)}×${p.qty}`).join(' + ')}</span>`:''}
+      </div></div>`;
+    html+=`</div>`;
+  }
+  const g=d.approval_gate||{};
+  html+=`<div class="card"><h3>人工确认闸门</h3>
+    <div class="gate"><div><b>${esc(g.gate)}</b><div>${esc(g.message)}</div>
+    <div style="margin-top:4px">审批人：${(g.approvers||[]).map(esc).join(' / ')} · 外部写操作：<b>${g.external_write_enabled?'开启':'关闭'}</b></div></div></div></div>`;
+  $('#resultArea').innerHTML=html;
+}
+
+function renderContract(c){
+  if(!c)return;
+  $('#contractArea').innerHTML=`<p><b>总体结果：</b>${statusBadge(c.passed?'ready':'rejected')}</p>
+    <table><thead><tr><th>校验项</th><th>结果</th><th>说明</th></tr></thead><tbody>
+    ${c.checks.map(x=>`<tr><td>${esc(x.name)}</td><td>${statusBadge(x.passed?'success':'failed')}</td><td>${esc(x.detail)}</td></tr>`).join('')}
+    </tbody></table><p class="muted" style="margin-top:10px;font-size:12px">委托六要素：${c.delegation_elements.map(esc).join(' · ')}</p>`;
+}
+
+async function doKbSearch(q){
+  const res=await fetch('/api/kb/search?q='+encodeURIComponent(q)+'&top_k=6');
+  const d=await res.json();
+  $('#kbResults').innerHTML=d.results.length?d.results.map(h=>`<div class="hit">
+    <div class="h"><b>${esc(h.citation)} ${esc(h.section)}</b><span class="badge">score ${h.score}</span></div>
+    <div class="s">${esc(h.content.slice(0,220))}${h.content.length>220?'…':''}</div></div>`).join(''):'<div class="empty">未检索到相关条目</div>';
+}
+async function loadKbDocs(){
+  const d=await (await fetch('/api/kb/documents')).json();
+  $('#statKb').textContent=d.total;
+  $('#kbDocs').innerHTML=d.documents.map(x=>`<div class="doc" data-q="${esc(x.title)}"><div class="t">${esc(x.title)}</div><div class="m">${esc(x.doc_id)} · ${esc(x.category)}</div></div>`).join('');
+  document.querySelectorAll('.doc').forEach(el=>el.addEventListener('click',()=>{$('#kbQuery').value=el.dataset.q;doKbSearch(el.dataset.q);}));
+  doKbSearch('促销日剔除');
+}
+
+async function runEval(){
+  $('#evalResults').innerHTML='<div class="empty">评估中…</div>';
+  const d=await (await fetch('/api/harness/evaluate',{method:'POST'})).json();
+  $('#evalResults').innerHTML=`<p><b>通过 ${d.passed}/${d.total}</b></p><table><thead><tr><th>场景</th><th>结果</th><th>状态</th><th>耗时</th><th>说明</th></tr></thead><tbody>
+    ${d.results.map(r=>`<tr><td>${esc(r.name)}</td><td>${statusBadge(r.passed?'success':'failed')}</td><td>${esc(r.status||'-')}</td><td>${r.duration_ms??'-'} ms</td><td>${esc(r.detail)}</td></tr>`).join('')}
+    </tbody></table>`;
+}
+async function loadSpecs(){
+  const d=await (await fetch('/api/harness/specs')).json();
+  $('#specArea').innerHTML=`<table><thead><tr><th>ID</th><th>Agent</th><th>阶段</th><th>可读</th><th>只写</th><th>完成标准</th></tr></thead><tbody>
+    ${d.map(x=>`<tr><td><b>${esc(x.agent_id)}</b></td><td>${esc(x.name)}</td><td>${esc(x.stage)}</td><td>${esc(x.read.join(', '))}</td><td>${esc(x.write.join(', '))}</td><td>${esc(x.completion_criteria.join('；'))}</td></tr>`).join('')}
+    </tbody></table>`;
+}
+
+function boldLine(text){const i=text.indexOf('：');return i<0?`<p class="boldline">${esc(text)}</p>`:`<p class="boldline"><b>${esc(text.slice(0,i+1))}</b>${esc(text.slice(i+1))}</p>`;}
+function renderTeam(){
+  const blocks=[
+    ['组长（编排底座 + 子 Agent 1）',[
+      '销售速度测算 Agent：按近 7 天销量计算日均销售速度与变化趋势，剔除促销日异常波动，识别突然卖爆或滞销的 SKU，只输出速度指标与计算口径说明。',
+      'fanout-orchestrator Skill：并行扇出四路容量测算并按同一时间快照汇合，处理部分失败与人工降级，输出执行计划与汇合结果。',
+      'snapshot-contract-validator Skill：校验快照时间、SKU 编码、单位口径及委托六要素，阻止不同时间快照混算。',
+      'replenishment-audit-logger Skill：按路记录数据来源、快照时间、计算输入、建议结论与人工改判，支持全程追溯。',
+      'sales-velocity-estimator Skill：为销售速度测算 Agent 提供 7 日销量统计、促销日剔除、趋势识别与缺口估算能力。']],
+    ['成员 A（子 Agent 2）',[
+      '本店库存核查 Agent：核对货架与后仓现货数量，计算本店当前可用量，严格区分现货与在途库存，库存数据过期时标记「需盘点」。',
+      'stock-onhand-checker Skill：为本店库存核查 Agent 提供货架与后仓库存合并、现货可用量计算及过期数据检测能力。']],
+    ['成员 B（子 Agent 3）',[
+      '在途货追踪 Agent：追踪采购在途数量、预计到货日与物流状态，识别延期到货风险，在途货单独列示且不并入现货可用量。',
+      'inbound-transit-tracker Skill：为在途货追踪 Agent 提供在途单归集、预计到货日推算与延迟风险标记能力。']],
+    ['成员 C（子 Agent 4）',[
+      '邻店可调匹配 Agent：查询周边门店富余库存与可跨店调拨规则，筛选可调 SKU 及可调数量，邻店数据不可达时明确标记「未查到」。',
+      'neighbor-transfer-matcher Skill：为邻店可调匹配 Agent 提供周边门店富余库存筛选、调拨规则校验与可调清单生成能力。']],
+    ['成员 D（子 Agent 5）',[
+      '补货建议草稿 Agent：汇总销售速度、本店现货、在途货与邻店可调四路结论，给出「本店补货 / 邻店调拨 / 不动作」建议草稿，任一路失败时降级为人工决策。',
+      'replenishment-draft-composer Skill：为补货建议草稿 Agent 提供四路结果汇合、三选一建议生成、证据引用与失败降级输出能力。']]
+  ];
+  $('#teamArea').innerHTML='<div class="grid g2">'+blocks.map(([title,lines])=>`<div class="member"><h3>${esc(title)}</h3>${lines.map(boldLine).join('')}</div>`).join('')+'</div>';
+}
+
+async function loadPrompt(){
+  try{const d=await (await fetch('/api/prompt')).json();
+    $('#promptBox').innerHTML=`<pre>${esc(d.content)}</pre>`;
+  }catch(e){$('#promptBox').innerHTML='<div class="empty">提示词文档尚未生成</div>';}
+}
+
+let allCatalog=[];
+async function loadCatalog(){
+  const d=await (await fetch('/api/catalog')).json();allCatalog=d.items;
+  $('#statCatalog').textContent=d.total;
+  const modes=[...new Set(d.items.map(x=>x.mode))];
+  $('#catMode').innerHTML='<option value="">全部模式</option>'+modes.map(m=>`<option>${esc(m)}</option>`).join('');
+  renderCatalog();
+}
+function renderCatalog(){
+  const q=$('#catQ').value.toLowerCase(),mode=$('#catMode').value;
+  const items=allCatalog.filter(x=>(!q||(x.title+x.industry+x.background+x.pain).toLowerCase().includes(q))&&(!mode||x.mode===mode));
+  $('#catCount').textContent=`显示 ${items.length} / ${allCatalog.length}`;
+  $('#catItems').innerHTML=items.map(x=>`<div class="doc" style="cursor:default;${x.selected?'border-color:var(--brand);background:var(--brand-soft)':''}">
+    <div class="t">#${x.no} ${esc(x.title)} ${x.selected?'<span class="badge ok">已实现 MVP</span>':''}</div>
+    <div class="m">${esc(x.industry)} · ${esc(x.mode)} · 难度 ${x.difficulty} · ${esc(x.duration)}</div>
+    <div style="font-size:12px;color:var(--muted);margin-top:6px">${esc(x.background)}</div></div>`).join('');
+}
+
+$('#runBtn').addEventListener('click',runMvp);
+$('#resetBtn').addEventListener('click',()=>{$('#snapshotInput').value=JSON.stringify(activeScenario.snapshot,null,2);$('#resultArea').innerHTML='';});
+$('#kbBtn').addEventListener('click',()=>doKbSearch($('#kbQuery').value));
+$('#kbQuery').addEventListener('keydown',e=>{if(e.key==='Enter')doKbSearch(e.target.value);});
+$('#evalBtn').addEventListener('click',runEval);
+$('#catQ').addEventListener('input',renderCatalog);
+$('#catMode').addEventListener('change',renderCatalog);
+
+(async()=>{
+  const [info,sc,kb]=await Promise.all([fetch('/api/project').then(r=>r.json()),fetch('/api/scenarios').then(r=>r.json()),fetch('/api/kb/documents').then(r=>r.json())]);
+  scenarios=sc;renderScenarios();
+  $('#statCatalog').textContent=info.catalog_total;$('#statKb').textContent=kb.total;
+  $('#oneLiner').textContent=info.one_liner;
+  await loadSpecs();
+})();
+</script>
+</body>
+</html>
