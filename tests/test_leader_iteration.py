@@ -139,5 +139,39 @@ class AuditLoggerIterationTests(unittest.TestCase):
             self.assertEqual(len(fresh.read_records()), 3)
 
 
+class RunnerTraceIterationTests(unittest.TestCase):
+    def test_run_exposes_execution_trace_and_duration(self):
+        from core.snapshot import load_snapshot
+        from orchestrator import runner
+
+        report = runner.run(load_snapshot("data/sample_snapshot.json"), audit_path=None)
+        self.assertGreaterEqual(report["duration_ms"], 0)
+        trace = report["sku_reports"]["SKU-1001"]["execution_trace"]
+        self.assertEqual([t["agent_id"] for t in trace], ["A1", "A2", "A3", "A4", "A5"])
+        for item in trace:
+            self.assertIn("duration_ms", item)
+            self.assertIn("status", item)
+
+    def test_duplicate_sku_rejected(self):
+        from core.snapshot import load_snapshot
+        from orchestrator import runner
+
+        snapshot = load_snapshot("data/sample_snapshot.json")
+        snapshot["sku_list"].append("SKU-1001")
+        with self.assertRaises(ValueError):
+            runner.run(snapshot, audit_path=None)
+
+    def test_needs_review_upstream_degrades_whole_task(self):
+        from core.snapshot import load_snapshot
+        from orchestrator import runner
+
+        snapshot = load_snapshot("data/sample_snapshot.json")
+        snapshot["sales_7d"]["SH-A01"]["SKU-1001"] = [10, -1, 12, 14, 15, 16, 17]
+        report = runner.run(snapshot, audit_path=None)
+        self.assertEqual(report["sku_reports"]["SKU-1001"]["sku_status"], "degraded")
+        self.assertEqual(report["sku_reports"]["SKU-1001"]["merge"]["action"], "人工决策")
+        self.assertIn("A1", report["sku_reports"]["SKU-1001"]["merge"]["needs_review_agents"])
+
+
 if __name__ == "__main__":
     unittest.main()

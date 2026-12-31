@@ -1,5 +1,6 @@
 """Orchestration runner: builds delegations, fans out, merges, and logs."""
 
+import time
 import uuid
 from datetime import datetime, timezone
 from typing import Any, Callable, Dict, List, Optional, Tuple
@@ -134,6 +135,10 @@ def run(snapshot: Dict[str, Any], audit_path: Optional[str] = "logs/audit.jsonl"
     """Run fan-out A1-A4 first, then synthesis A5 when all upstream paths are ready."""
     validate_snapshot_contract(snapshot)
     validate_snapshot(snapshot)
+    started_at = time.perf_counter()
+    sku_list = snapshot["sku_list"]
+    if len(set(sku_list)) != len(sku_list):
+        raise ValueError("duplicate sku in sku_list: 同一任务 SKU 必须唯一")
     task_id = _make_task_id(snapshot["snapshot_at"])
     store = snapshot["target_store"]
     snapshot_at = snapshot["snapshot_at"]
@@ -143,7 +148,7 @@ def run(snapshot: Dict[str, Any], audit_path: Optional[str] = "logs/audit.jsonl"
     logger = AuditLogger(audit_path)
 
     sku_reports: Dict[str, Any] = {}
-    for sku in snapshot["sku_list"]:
+    for sku in sku_list:
         tasks: List[Tuple[str, Callable[[], AgentResult]]] = []
         for agent_id in fanout_ids:
             delegation = _build_delegation(agent_id, task_id, snapshot_at, store, sku, snapshot)
@@ -153,11 +158,21 @@ def run(snapshot: Dict[str, Any], audit_path: Optional[str] = "logs/audit.jsonl"
 
             tasks.append((agent_id, execute))
 
-        results = fanout(tasks, task_id=task_id, snapshot_at=snapshot_at)
+        timings: Dict[str, float] = {}
+        results = fanout(tasks, task_id=task_id, snapshot_at=snapshot_at, timings=timings)
         for result in results:
             logger.log(result)
         decision = merge(results, fanout_ids, snapshot_at)
         results_by_id = {item.agent_id: item.to_dict() for item in results}
+        execution_trace = [
+            {
+                "agent_id": item.agent_id,
+                "status": item.status,
+                "duration_ms": timings.get(item.agent_id),
+                "failure_reason": item.failure_reason,
+            }
+            for item in results
+        ]
 
         a5_result: Optional[AgentResult] = None
         for agent_id in synthesis_ids:
@@ -173,6 +188,7 @@ def run(snapshot: Dict[str, Any], audit_path: Optional[str] = "logs/audit.jsonl"
                     "degraded_reasons": decision["degraded_reasons"],
                 },
             )
+            a5_started = time.perf_counter()
             try:
                 a5_result = _execute_agent(agent_id, delegation, snapshot)
             except Exception as exc:  # noqa: BLE001 - log synthesis failure explicitly
@@ -183,15 +199,25 @@ def run(snapshot: Dict[str, Any], audit_path: Optional[str] = "logs/audit.jsonl"
                     status="failed",
                     failure_reason=f"{type(exc).__name__}: {exc}",
                 )
+            timings[agent_id] = round((time.perf_counter() - a5_started) * 1000, 2)
             logger.log(a5_result)
             if a5_result.status == "failed":
                 decision = {
+                    **decision,
                     "status": "degraded",
                     "ready_for_draft": False,
                     "degraded_reasons": decision["degraded_reasons"] + [a5_result.failure_reason],
                     "action": "人工决策",
                 }
             results.append(a5_result)
+            execution_trace.append(
+                {
+                    "agent_id": agent_id,
+                    "status": a5_result.status,
+                    "duration_ms": timings[agent_id],
+                    "failure_reason": a5_result.failure_reason,
+                }
+            )
 
         draft = a5_result.result.get("draft") if a5_result else None
         if decision["status"] == "degraded":
@@ -206,6 +232,7 @@ def run(snapshot: Dict[str, Any], audit_path: Optional[str] = "logs/audit.jsonl"
             "merge": decision,
             "draft": draft,
             "sku_status": sku_status,
+            "execution_trace": execution_trace,
         }
 
     pending = [agent_id for agent_id in ALL_AGENT_IDS if agent_id not in registered_ids]
@@ -228,4 +255,5 @@ def run(snapshot: Dict[str, Any], audit_path: Optional[str] = "logs/audit.jsonl"
         "pending_agents": pending,
         "sku_reports": sku_reports,
         "audit_summary": logger.summary(),
+        "duration_ms": round((time.perf_counter() - started_at) * 1000, 2),
     }
