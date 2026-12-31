@@ -31,6 +31,23 @@
 3. 现货与在途分开计算，避免把在途货当成现货。
 4. 系统只输出「调拨单草稿」，**不直接改库存、不自动下采购单**；需店长和区域经理确认。
 
+## 本地运行
+
+仅依赖 Python 3 标准库，无需安装第三方包：
+
+```bash
+python -m unittest discover -s tests -v
+python main.py --snapshot data/sample_snapshot.json
+```
+
+运行结果包含每个 SKU 的 Agent 结果、汇合判定与审计摘要；审计日志默认追加到 `logs/audit.jsonl`。
+
 ## 仓库状态
 
-项目启动阶段：已完成选题、公开仓库初始化、5 人 Agent/Skill 分工、系统架构和示例数据。下一步按 `docs/TEAM_PLAN.md` 拆分开发任务。
+分阶段交付中：
+
+- [x] 组长：编排底座 3 个 Skill + A1 销售速度测算 Agent 与 Skill
+- [ ] 成员 A：本店库存核查 Agent 与 Skill
+- [ ] 成员 B：在途货追踪 Agent 与 Skill
+- [ ] 成员 C：邻店可调匹配 Agent 与 Skill
+- [ ] 成员 D：补货建议草稿 Agent 与 Skill
