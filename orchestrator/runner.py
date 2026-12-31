@@ -37,6 +37,13 @@ AGENT_SPECS: Dict[str, Dict[str, Any]] = {
         "expected_output": "在途数量、预计到货日与延迟风险标记",
         "completion_criteria": ["在途不计入现货", "到货日必须注明"],
     },
+    "A4": {
+        "name": "邻店可调匹配 Agent",
+        "read": ["neighbor_stock", "rules"],
+        "write": ["可调清单"],
+        "expected_output": "可调门店、可调数量、调拨约束与排除原因",
+        "completion_criteria": ["只列允许跨店调的 SKU", "不可达标未查到"],
+    },
 }
 
 AGENT_RUNNERS: Dict[str, Callable[[Delegation, Dict[str, Any]], AgentResult]] = {}
@@ -55,10 +62,12 @@ def register_agent(
 from agents.sales_velocity.agent import AGENT_ID as A1_ID, run as a1_run  # noqa: E402
 from agents.onhand_stock.agent import AGENT_ID as A2_ID, run as a2_run  # noqa: E402
 from agents.inbound_transit.agent import AGENT_ID as A3_ID, run as a3_run  # noqa: E402
+from agents.neighbor_transfer.agent import AGENT_ID as A4_ID, run as a4_run  # noqa: E402
 
 register_agent(A1_ID, a1_run, AGENT_SPECS[A1_ID])
 register_agent(A2_ID, a2_run, AGENT_SPECS[A2_ID])
 register_agent(A3_ID, a3_run, AGENT_SPECS[A3_ID])
+register_agent(A4_ID, a4_run, AGENT_SPECS[A4_ID])
 
 
 def _make_task_id(snapshot_at: str) -> str:
