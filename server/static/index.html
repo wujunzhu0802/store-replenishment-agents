@@ -325,6 +325,7 @@ details summary{cursor:pointer;font-weight:700;font-size:12.5px;color:var(--bran
     <button class="tab" data-tab="history"><span class="tab-num">3</span>任务历史</button>
     <button class="tab" data-tab="master"><span class="tab-num">4</span>基础数据</button>
     <button class="tab" data-tab="rules"><span class="tab-num">5</span>业务规则</button>
+    <button class="tab" data-tab="system"><span class="tab-num">6</span>系统监控</button>
   </nav>
 </header>
 
@@ -360,6 +361,7 @@ details summary{cursor:pointer;font-weight:700;font-size:12.5px;color:var(--bran
       <button class="nav-card" data-goto="history"><div class="nc-top"><div class="nc-icon">3</div><span class="badge grey">留痕查询</span></div><div class="nc-title">任务历史</div><div class="nc-desc">回看历次测算任务与快照，查看结果或载入历史数据继续编辑。</div><div class="nc-go">查看历史 →</div></button>
       <button class="nav-card" data-goto="master"><div class="nc-top"><div class="nc-icon">4</div><span class="badge grey">档案维护</span></div><div class="nc-title">基础数据</div><div class="nc-desc">维护本店/邻店档案与 SKU 信息，控制商品是否允许跨店调拨。</div><div class="nc-go">维护档案 →</div></button>
       <button class="nav-card" data-goto="rules"><div class="nc-top"><div class="nc-icon">5</div><span class="badge grey">知识检索</span></div><div class="nc-title">业务规则</div><div class="nc-desc">检索安全库存、促销日剔除、延迟在途、人工确认口径等业务规则文档。</div><div class="nc-go">检索规则 →</div></button>
+      <button class="nav-card" data-goto="system"><div class="nc-top"><div class="nc-icon">6</div><span class="badge grey">框架观测</span></div><div class="nc-title">系统监控</div><div class="nc-desc">查看 Agent/Skill 注册表、请求耗时指标与人工确认工作流检查点。</div><div class="nc-go">查看监控 →</div></button>
       <div class="nav-card" style="cursor:default"><div class="nc-top"><div class="nc-icon">✓</div><span class="badge ok">安全边界</span></div><div class="nc-title">人工确认闸门</div><div class="nc-desc">系统只输出建议草稿，不自动改库存、不自动下采购单、不自动发起调拨。</div><div class="nc-go small muted">全部单据需审核后生效</div></div>
     </div>
   </div>
@@ -433,6 +435,7 @@ details summary{cursor:pointer;font-weight:700;font-size:12.5px;color:var(--bran
         <div class="row" style="justify-content:space-between">
           <div class="small muted" id="formHint">请核对各 SKU 数据后生成建议</div>
           <div class="row">
+            <label class="check-inline" title="基于统一快照计算 ABC/XYZ 分类、安全库存、再订货点与 EOQ，仅供人工决策参考"><input type="checkbox" id="fPolicy">库存策略分析</label>
             <button class="btn sec" id="btnValidate">校验数据</button>
             <button class="btn" id="btnRun">生成补货建议 →</button>
           </div>
@@ -524,6 +527,25 @@ details summary{cursor:pointer;font-weight:700;font-size:12.5px;color:var(--bran
     <div class="row"><input id="ruleQuery" type="text" placeholder="输入关键词，如：促销日剔除 / 延迟在途 / 调拨规则 / 人工确认" style="flex:1;min-width:260px"><button class="btn" id="btnRuleSearch">检索规则</button></div>
     <div class="row" id="ruleDocs" style="margin-top:12px"></div>
     <div id="ruleHits" style="margin-top:12px"></div>
+  </div>
+</section>
+
+<!-- ============ 6. 系统监控 ============ -->
+<section id="system">
+  <div class="page-head"><div class="ph-left"><div class="ph-icon">6</div><div><h2>系统监控</h2><p>查看分层框架健康状态、Agent/Skill 注册表、运行指标与人工确认检查点</p></div></div><button class="btn ghost sm" data-goto="overview">← 返回总览</button></div>
+  <div class="grid4" style="margin-bottom:14px">
+    <div class="kpi ok"><div class="n" id="sysVersion">—</div><div class="l">框架版本</div></div>
+    <div class="kpi brand"><div class="n" id="sysAgents">—</div><div class="l">已注册 Agent</div></div>
+    <div class="kpi"><div class="n" id="sysSkills">—</div><div class="l">已注册 Skill</div></div>
+    <div class="kpi warn"><div class="n" id="sysWorkflows">—</div><div class="l">工作流检查点</div></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><div class="card-head"><h2>组件注册表</h2><span class="small muted">Agent 与 Skill 的职责、权限和负责人</span></div><div id="sysRegistry" class="small">加载中…</div></div>
+    <div class="card"><div class="card-head"><h2>运行指标与配置</h2><span class="small muted">结构化日志与请求链路追踪</span></div><div id="sysMetrics" class="small">加载中…</div></div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>工作流检查点（人工确认闸门）</h2><span class="small muted">snapshot_locked → fanout_merged → synthesis_done → awaiting_approval → approved/rejected</span></div>
+    <div id="sysWorkflowsList" class="small">加载中…</div>
   </div>
 </section>
 </main>
@@ -1164,6 +1186,7 @@ async function runPlan(){
       body:JSON.stringify({snapshot:snap,note:$('#fNote').value.trim()})});
     renderResult(res.report,res.task_id,$('#fNote').value.trim());
     $('#formHint').textContent=res.report.status==='rejected'?'契约校验拦截，请修正数据':'测算完成，请核对后确认出单';
+    if($('#fPolicy').checked)await renderPolicyAnalysis(snap);
     await refreshCounts();
   }catch(e){toast('运行失败：'+e.message,true);}
   finally{btn.disabled=false;btn.textContent='生成补货建议 →';}
@@ -1317,6 +1340,45 @@ function switchTab(name){
   if(name==='orders'){loadPending();loadOrders();}
   if(name==='history')loadHistory();
   if(name==='rules'&&!$('#ruleDocs').innerHTML)loadRuleDocs();
+  if(name==='system')renderSystem();
+}
+
+async function renderPolicyAnalysis(snapshot){
+  try{
+    const d=await api('/api/analysis/inventory-policy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({snapshot})});
+    const rows=Object.entries(d.sku_policies||{}).map(([sku,p])=>{
+      if(p.status!=='success')return `<tr><td>${esc(sku)}</td><td colspan="6" class="muted">${esc((p.reasons||[]).join('；'))}</td></tr>`;
+      return `<tr><td><b>${esc(sku)}</b></td><td>${esc(p.policy_code||'—')}</td><td>${p.daily_avg}</td><td>${p.safety_stock}</td><td>${p.reorder_point}</td><td>${p.eoq??'—'}</td><td>${p.coverage_days??'—'}</td></tr>`;
+    }).join('');
+    const card=`<div class="card" style="margin-top:12px;border-color:#c7d7ff">
+      <div class="card-head"><h2>库存策略分析（ABC/XYZ · 安全库存 · ROP · EOQ）</h2><span class="badge grey">仅供人工决策参考</span></div>
+      <div class="small muted">${esc(d.note||'')} ${d.status==='needs_review'?' · 部分 SKU 数据不足，已标记 needs_review，未静默补零':''}</div>
+      <table class="tbl" style="margin-top:8px"><thead><tr><th>SKU</th><th>分类</th><th>日均需求</th><th>安全库存</th><th>再订货点 ROP</th><th>经济订货量 EOQ</th><th>现货覆盖天数</th></tr></thead><tbody>${rows}</tbody></table>
+      <div class="small muted" style="margin-top:8px">ABC 分布：${JSON.stringify(d.summary?.abc_counts||{})} · 低于再订货点：${esc((d.summary?.below_reorder_point||[]).join('、')||'无')}</div>
+    </div>`;
+    $('#resultPane').insertAdjacentHTML('beforeend',card);
+  }catch(e){toast('策略分析失败：'+e.message,true);}
+}
+
+async function renderSystem(){
+  try{
+    const [health,reg,metrics,wf]=await Promise.all([
+      api('/api/health'),api('/api/registry'),api('/api/metrics'),api('/api/workflow')]);
+    $('#sysVersion').textContent=health.version||'—';
+    $('#sysAgents').textContent=reg.counts?.agents??'—';
+    $('#sysSkills').textContent=reg.counts?.skills??'—';
+    $('#sysWorkflows').textContent=wf.total??0;
+    const ag=(reg.agents||[]).map(a=>`<div style="padding:6px 0;border-bottom:1px solid #eef2f7"><b>${esc(a.agent_id)}</b> ${esc(a.name)} <span class="muted">· ${esc(a.owner)} · ${esc(a.stage)} · 读 ${esc((a.read||[]).join('/'))} / 写 ${esc((a.write||[]).join('/'))}</span></div>`).join('');
+    const sk=(reg.skills||[]).map(s=>`<div style="padding:5px 0;border-bottom:1px solid #eef2f7"><b>${esc(s.name)}</b> <span class="muted">v${esc(s.version)} · ${esc(s.owner)} · ${esc(s.stage)}</span></div>`).join('');
+    $('#sysRegistry').innerHTML=`<div style="margin-bottom:8px"><b>Agent (${(reg.agents||[]).length})</b>${ag}</div><div><b>Skill (${(reg.skills||[]).length})</b>${sk}</div>`;
+    const timings=Object.entries(metrics.timings||{}).map(([k,v])=>`${esc(k)}：avg ${v.avg_ms}ms / p95 ${v.p95_ms}ms（${v.count} 次）`).join('<br>');
+    $('#sysMetrics').innerHTML=`<div>服务：<b>${esc(health.service)}</b> · 环境：${esc(health.environment)} · 知识库 ${health.kb_documents} 篇 / ${health.kb_chunks} 段</div>
+      <div style="margin-top:6px;word-break:break-all">运行时间：${metrics.uptime_seconds}s · 计数器：${esc(JSON.stringify(metrics.counters||{}))}</div>
+      <div style="margin-top:6px">耗时统计：<br>${timings||'暂无请求耗时记录'}</div>`;
+    $('#sysWorkflowsList').innerHTML=(wf.items||[]).length
+      ? `<table class="tbl"><thead><tr><th>任务 ID</th><th>阶段</th><th>状态</th><th>门店</th><th>快照时间</th><th>更新于</th></tr></thead><tbody>${wf.items.map(x=>`<tr><td>${esc(x.task_id)}</td><td>${esc(x.stage)}</td><td>${esc(x.status)}</td><td>${esc(x.target_store)}</td><td>${esc(x.snapshot_at)}</td><td>${esc(x.updated_at)}</td></tr>`).join('')}</tbody></table>`
+      : '<div class="empty">暂无工作流检查点</div>';
+  }catch(e){toast('系统监控加载失败：'+e.message,true);}
 }
 
 $$('.tab').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));

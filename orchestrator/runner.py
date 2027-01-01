@@ -5,7 +5,9 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
+from core import registry as component_registry
 from core.models import AgentResult, Delegation
+from core.observability import counter, get_logger, timed
 from core.snapshot import validate_snapshot
 from skills.fanout_orchestrator.orchestrator import fanout, merge
 from skills.replenishment_audit_logger.logger import AuditLogger
@@ -21,6 +23,7 @@ SYNTHESIS_AGENT_IDS = ["A5"]
 AGENT_SPECS: Dict[str, Dict[str, Any]] = {
     "A1": {
         "name": "销售速度测算 Agent",
+        "owner": "吴君竹",
         "stage": "fanout",
         "read": ["sales_7d", "promotion_dates", "rules"],
         "write": ["速度指标"],
@@ -29,6 +32,7 @@ AGENT_SPECS: Dict[str, Dict[str, Any]] = {
     },
     "A2": {
         "name": "本店库存核查 Agent",
+        "owner": "季茹意",
         "stage": "fanout",
         "read": ["onhand_stock", "rules"],
         "write": ["可用量卡"],
@@ -37,6 +41,7 @@ AGENT_SPECS: Dict[str, Dict[str, Any]] = {
     },
     "A3": {
         "name": "在途货追踪 Agent",
+        "owner": "王星童",
         "stage": "fanout",
         "read": ["inbound_transit", "rules"],
         "write": ["在途卡"],
@@ -45,6 +50,7 @@ AGENT_SPECS: Dict[str, Dict[str, Any]] = {
     },
     "A4": {
         "name": "邻店可调匹配 Agent",
+        "owner": "雷施佳",
         "stage": "fanout",
         "read": ["neighbor_stock", "rules"],
         "write": ["可调清单"],
@@ -53,6 +59,7 @@ AGENT_SPECS: Dict[str, Dict[str, Any]] = {
     },
     "A5": {
         "name": "补货建议草稿 Agent",
+        "owner": "张诗卉",
         "stage": "synthesize",
         "read": ["A1-A4 结构化结果", "rules"],
         "write": ["调拨单草稿"],
@@ -71,6 +78,19 @@ def register_agent(
 ) -> None:
     AGENT_RUNNERS[agent_id] = runner
     AGENT_SPECS[agent_id] = spec
+    component_registry.registry.register_agent(
+        component_registry.AgentSpec(
+            agent_id=agent_id,
+            name=spec.get("name", agent_id),
+            owner=spec.get("owner", ""),
+            stage=spec.get("stage", "fanout"),
+            read=list(spec.get("read", [])),
+            write=list(spec.get("write", [])),
+            expected_output=spec.get("expected_output", ""),
+            completion_criteria=list(spec.get("completion_criteria", [])),
+            runner=runner,
+        )
+    )
 
 
 # Register agents in member order.
@@ -133,6 +153,12 @@ def _execute_agent(
 
 def run(snapshot: Dict[str, Any], audit_path: Optional[str] = "logs/audit.jsonl") -> Dict[str, Any]:
     """Run fan-out A1-A4 first, then synthesis A5 when all upstream paths are ready."""
+    counter("orchestrator.runs")
+    with timed("orchestrator.run"):
+        return _run(snapshot, audit_path)
+
+
+def _run(snapshot: Dict[str, Any], audit_path: Optional[str] = "logs/audit.jsonl") -> Dict[str, Any]:
     validate_snapshot_contract(snapshot)
     validate_snapshot(snapshot)
     started_at = time.perf_counter()

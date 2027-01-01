@@ -20,9 +20,9 @@
 | 成员 C：雷施佳 | 邻店可调匹配 Agent | 查周边门店富余库存，筛选可跨店调拨 SKU | `neighbor-transfer-matcher` |
 | 成员 D：张诗卉 | 补货建议草稿 Agent | 汇总四路结果，给出「本店补货 / 邻店调拨 / 不动作」草稿 | `replenishment-draft-composer` |
 
-组长另外负责 3 个底座 Skill：`fanout-orchestrator`、`snapshot-contract-validator`、`replenishment-audit-logger`。
+组长另外负责 3 个底座 Skill：`fanout-orchestrator`、`snapshot-contract-validator`、`replenishment-audit-logger`；v2.0 新增策略分析 Skill `inventory-policy-analyzer`（ABC/XYZ、安全库存、ROP、EOQ），共 9 个 Skill。
 
-详细设计见 [团队与 Skill 设计](docs/TEAM_PLAN.md)、[系统架构](docs/ARCHITECTURE.md) 和 [示例数据](data/sample_snapshot.json)。
+详细设计见 [团队与 Skill 设计](docs/TEAM_PLAN.md)、[系统架构 v2.0](docs/ARCHITECTURE.md)、[开源借鉴清单](docs/OPEN_SOURCE_REFERENCES.md) 和 [示例数据](data/sample_snapshot.json)。
 
 ## 核心治理规则
 
@@ -65,9 +65,20 @@ python -c "from harness.evaluation import evaluate; print(evaluate())"
 python main.py --snapshot data/sample_snapshot.json
 ```
 
-实测（2026-12-31）：单元测试 **46 通过 / 0 失败 / 0 跳过**；评估集 **6 通过 / 0 失败**。
+实测（2027-01-01）：单元测试 **58 通过 / 0 失败 / 0 跳过**（46 项业务 + 12 项框架）；评估集 **6 通过 / 0 失败**。
 
 运行结果包含每个 SKU 的 Agent 结果、汇合判定、逐路执行耗时 `execution_trace` 与审计摘要；审计日志默认追加到 `logs/audit.jsonl`，支持按 `task_id` / `agent_id` 倒查。
+
+## v2.0 分层框架（重构升级）
+
+在保持五路 Agent 契约与 R1–R8 治理红线不变的前提下，重新梳理为四层：
+
+- `core/`：环境配置（`config.py`）、领域异常（`errors.py`）、结构化日志与指标（`observability.py`）、Agent/Skill 能力注册表（`registry.py`）、状态机与人工确认检查点（`workflow.py`）；仅用 Python 标准库。
+- `server/api/`：按领域拆分 `routes_auth / routes_system / routes_harness / routes_workbench`；`server/middleware.py` 提供 `X-Request-ID` 关联、结构化访问日志与错误响应；`server/app.py` 退化为组合根。
+- `skills/inventory_policy_analyzer/`：新增可选策略分析，在「补货测算」勾选「库存策略分析」或调用 `POST /api/analysis/inventory-policy`，输出 ABC/XYZ、安全库存、ROP、EOQ；非法销量与参数一律 `needs_review`，绝不静默补零。
+- 前端新增「6 系统监控」页，展示注册表、版本配置、请求耗时指标与工作流检查点。
+
+新增可观测接口：`/api/version`、`/api/registry`、`/api/metrics`、`/api/workflow`、`/api/workflow/{task_id}`、`/api/analysis/inventory-policy`。环境变量配置见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)，开源项目借鉴与许可证说明见 [docs/OPEN_SOURCE_REFERENCES.md](docs/OPEN_SOURCE_REFERENCES.md)。
 
 ## 仓库状态与提交归属（按实说明）
 
