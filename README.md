@@ -82,6 +82,8 @@ python main.py --snapshot data/sample_snapshot.json
 
 线上演示已同步至 v2.0：`https://store-replenishment-mvp.app.workbuddy.host/?sharecode=IC3WVLXQ6J`（部署启动命令固定 `--port 8000`，沙盒不展开 `$PORT`；`/api/version` 返回 `2.0.0`）。
 
+会话稳定性（v2.0.1）：托管预览代理会把 `Authorization` 头改写为平台令牌，因此演示会话同时以 `HttpOnly Cookie` 与 query 令牌兜底，后端按顺序校验全部候选令牌；会话持久化到 `data/auth_sessions.json`（原子写、跨进程共享、重启保留），`/api/auth/session-info` 可用于诊断令牌来源。
+
 ## 仓库状态与提交归属（按实说明）
 
 主线功能按成员负责顺序分 5 次提交落地，但**这 5 次提交均由组长账号 `wujunzhu0802` 统一推送，其他成员暂无本人账号提交记录**；成员姓名与负责模块对应关系见 [docs/COMMIT_OWNERS.md](docs/COMMIT_OWNERS.md)。考核前请各成员以本人账号提交自己模块的测试或文档改进，并准备现场讲解、修改所负责 Agent。

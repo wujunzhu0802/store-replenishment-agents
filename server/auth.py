@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import secrets
 import threading
 import time
@@ -19,6 +20,8 @@ from typing import Any, Dict, Optional
 
 ROOT = Path(__file__).resolve().parents[1]
 USERS_PATH = ROOT / "data" / "auth_users.json"
+SESSIONS_PATH = ROOT / "data" / "auth_sessions.json"
+SESSION_COOKIE = "wb_session"
 DEMO_TTL_SECONDS = 12 * 3600
 MIN_PASSWORD_LEN = 6
 MAX_FAILURES = 5
@@ -70,6 +73,39 @@ _lock = threading.Lock()
 _sessions: Dict[str, Dict[str, Any]] = {}
 _failures: Dict[str, Dict[str, Any]] = {}
 _password_state: Dict[str, Dict[str, Any]] = {}
+
+
+def _load_sessions() -> Dict[str, Dict[str, Any]]:
+    """Reload sessions from disk so tokens survive restarts and worker boundaries."""
+    if not SESSIONS_PATH.exists():
+        return {}
+    try:
+        saved = json.loads(SESSIONS_PATH.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(saved, dict):
+        return {}
+    now = time.time()
+    return {
+        token: entry
+        for token, entry in saved.items()
+        if isinstance(entry, dict) and isinstance(entry.get("user"), dict)
+        and isinstance(entry.get("expires_at"), (int, float)) and entry["expires_at"] >= now
+    }
+
+
+def _save_sessions() -> None:
+    """Atomic write to avoid torn reads under concurrent requests."""
+    try:
+        SESSIONS_PATH.parent.mkdir(parents=True, exist_ok=True)
+        tmp = SESSIONS_PATH.with_suffix(".json.tmp")
+        tmp.write_text(json.dumps(_sessions, ensure_ascii=False), encoding="utf-8")
+        os.replace(tmp, SESSIONS_PATH)
+    except OSError:
+        pass  # Fall back to in-memory sessions on read-only storage
+
+
+_sessions = _load_sessions()
 
 
 def _hash_password(password: str, salt: str) -> str:
@@ -202,8 +238,10 @@ def login(username: str, password: str) -> Dict[str, Any]:
     token = secrets.token_urlsafe(24)
     user = _public_user(name, cfg)
     with _lock:
+        _sessions.update(_load_sessions())
         _prune()
         _sessions[token] = {"user": user, "expires_at": time.time() + DEMO_TTL_SECONDS}
+        _save_sessions()
     return {"ok": True, "token": token, "user": user}
 
 
@@ -240,7 +278,10 @@ def change_password(token: Optional[str], old_password: str, new_password: str) 
     user = verify(token)
     if not user:
         return {"ok": False, "error": "登录状态已失效，请重新登录"}
-    name = user["username"]
+    return change_password_for_user(user["username"], old_password, new_password)
+
+
+def change_password_for_user(name: str, old_password: str, new_password: str) -> Dict[str, Any]:
     if not _check_password(name, old_password):
         return {"ok": False, "error": "当前密码不正确"}
     if _check_password(name, new_password):
@@ -257,11 +298,13 @@ def verify(token: Optional[str]) -> Optional[Dict[str, Any]]:
     if not token:
         return None
     with _lock:
+        _sessions.update(_load_sessions())
         session = _sessions.get(token)
         if not session:
             return None
         if session["expires_at"] < time.time():
             _sessions.pop(token, None)
+            _save_sessions()
             return None
         return dict(session["user"])
 
@@ -270,7 +313,18 @@ def logout(token: Optional[str]) -> bool:
     if not token:
         return False
     with _lock:
-        return _sessions.pop(token, None) is not None
+        _sessions.update(_load_sessions())
+        existed = _sessions.pop(token, None) is not None
+        if existed:
+            _save_sessions()
+        return existed
+
+
+def active_session_count() -> int:
+    with _lock:
+        _sessions.update(_load_sessions())
+        _prune()
+        return len(_sessions)
 
 
 def _prune() -> None:
@@ -286,3 +340,56 @@ def bearer_token(authorization: Optional[str]) -> Optional[str]:
     if len(parts) == 2 and parts[0].lower() == "bearer":
         return parts[1].strip()
     return None
+
+
+def cookie_token(cookie_header: Optional[str]) -> Optional[str]:
+    """Parse wb_session from a Cookie header."""
+    if not cookie_header:
+        return None
+    for part in cookie_header.split(";"):
+        if "=" not in part:
+            continue
+        key, value = part.strip().split("=", 1)
+        if key.strip() == SESSION_COOKIE and value.strip():
+            return value.strip()
+    return None
+
+
+def candidate_tokens(
+    authorization: Optional[str] = None,
+    cookie_header: Optional[str] = None,
+    query_token: Optional[str] = None,
+) -> list:
+    """Return [(token, via)] candidates in priority order.
+
+    Hosted preview proxies may strip OR overwrite the Authorization header with
+    a platform token (e.g. ``sit_...``). Trying every transport and accepting the
+    first valid application session makes authentication resilient to both.
+    """
+    out = []
+    for value, via in (
+        (cookie_token(cookie_header), "cookie"),
+        (query_token.strip() if isinstance(query_token, str) else None, "query"),
+        (bearer_token(authorization), "header"),
+    ):
+        if value and value not in [t for t, _ in out]:
+            out.append((value, via))
+    return out
+
+
+def verify_any(candidates: list):
+    """Return (user, via) for the first valid candidate, else (None, None)."""
+    for token, via in candidates:
+        user = verify(token)
+        if user:
+            return user, via
+    return None, None
+
+
+def extract_token(
+    authorization: Optional[str] = None,
+    cookie_header: Optional[str] = None,
+    query_token: Optional[str] = None,
+) -> Optional[str]:
+    candidates = candidate_tokens(authorization, cookie_header, query_token)
+    return candidates[0][0] if candidates else None

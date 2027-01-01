@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from typing import Any, Dict, Optional
 
-from fastapi import APIRouter, Header, HTTPException
+from fastapi import APIRouter, Header, HTTPException, Query, Response
 
 from core.observability import counter
 from server import auth
+from server.api.deps import resolve_session
 from server.api.schemas import (
     ChangePasswordRequest,
     LoginRequest,
@@ -24,12 +25,20 @@ def auth_demo_accounts() -> Dict[str, Any]:
 
 
 @router.post("/api/auth/login")
-def auth_login(req: LoginRequest) -> Dict[str, Any]:
+def auth_login(req: LoginRequest, response: Response) -> Dict[str, Any]:
     result = auth.login(req.username, req.password)
     if not result["ok"]:
         counter("auth.login.failed")
         raise HTTPException(status_code=401, detail=result["error"])
     counter("auth.login.success")
+    response.set_cookie(
+        auth.SESSION_COOKIE,
+        result["token"],
+        max_age=auth.DEMO_TTL_SECONDS,
+        path="/",
+        httponly=True,
+        samesite="lax",
+    )
     return {"token": result["token"], "user": result["user"]}
 
 
@@ -54,8 +63,13 @@ def auth_reset_password(req: ResetPasswordRequest) -> Dict[str, Any]:
 def auth_change_password(
     req: ChangePasswordRequest,
     authorization: Optional[str] = Header(default=None),
+    cookie: Optional[str] = Header(default=None),
+    token: Optional[str] = Query(default=None),
 ) -> Dict[str, Any]:
-    result = auth.change_password(auth.bearer_token(authorization), req.old_password, req.new_password)
+    user, _, _ = resolve_session(authorization, cookie, token)
+    if not user:
+        raise HTTPException(status_code=401, detail="登录状态已失效，请重新登录")
+    result = auth.change_password_for_user(user["username"], req.old_password, req.new_password)
     if not result["ok"]:
         raise HTTPException(status_code=400, detail=result["error"])
     counter("auth.password.changed")
@@ -63,14 +77,46 @@ def auth_change_password(
 
 
 @router.get("/api/auth/me")
-def auth_me(authorization: Optional[str] = Header(default=None)) -> Dict[str, Any]:
-    user = auth.verify(auth.bearer_token(authorization))
+def auth_me(
+    authorization: Optional[str] = Header(default=None),
+    cookie: Optional[str] = Header(default=None),
+    token: Optional[str] = Query(default=None),
+) -> Dict[str, Any]:
+    user, _, _ = resolve_session(authorization, cookie, token)
     if not user:
         raise HTTPException(status_code=401, detail="未登录或登录已过期")
     return {"user": user}
 
 
+@router.get("/api/auth/session-info")
+def auth_session_info(
+    authorization: Optional[str] = Header(default=None),
+    cookie: Optional[str] = Header(default=None),
+    token: Optional[str] = Query(default=None),
+) -> Dict[str, Any]:
+    """Diagnose which token transport survived the reverse proxy."""
+    user, via, candidates = resolve_session(authorization, cookie, token)
+    return {
+        "authenticated": bool(user),
+        "via": via,
+        "user": user,
+        "active_sessions": auth.active_session_count(),
+        "header_received": bool(authorization),
+        "cookie_received": bool(auth.cookie_token(cookie)),
+        "query_received": bool(token and token.strip()),
+        "candidate_count": len(candidates),
+    }
+
+
 @router.post("/api/auth/logout")
-def auth_logout(authorization: Optional[str] = Header(default=None)) -> Dict[str, Any]:
-    auth.logout(auth.bearer_token(authorization))
+def auth_logout(
+    response: Response,
+    authorization: Optional[str] = Header(default=None),
+    cookie: Optional[str] = Header(default=None),
+    token: Optional[str] = Query(default=None),
+) -> Dict[str, Any]:
+    _, _, candidates = resolve_session(authorization, cookie, token)
+    for value, _ in candidates:
+        auth.logout(value)
+    response.delete_cookie(auth.SESSION_COOKIE, path="/")
     return {"ok": True}

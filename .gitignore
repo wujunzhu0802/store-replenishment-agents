@@ -5,5 +5,6 @@ logs/*.jsonl
 kb/kb.sqlite3
 data/workbench.sqlite3
 data/auth_users.json
+data/auth_sessions.json
 data/workflow_checkpoints.jsonl
 .env

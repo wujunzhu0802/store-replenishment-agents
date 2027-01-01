@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, Optional
 
-from fastapi import APIRouter, Header, HTTPException
+from fastapi import APIRouter, Header, HTTPException, Query
 from fastapi.responses import Response
 
 from core.workflow import ReplenishmentWorkflow
@@ -33,8 +33,9 @@ def workbench_meta() -> Dict[str, Any]:
 
 
 @router.post("/api/master/stores")
-def save_store(req: StoreRequest, authorization: Optional[str] = Header(default=None)) -> Dict[str, Any]:
-    require_bearer_if_present(authorization)
+def save_store(req: StoreRequest, authorization: Optional[str] = Header(default=None),
+               cookie: Optional[str] = Header(default=None), token: Optional[str] = Query(default=None)) -> Dict[str, Any]:
+    require_bearer_if_present(authorization, cookie, token)
     try:
         return wb.upsert_store(req.code, req.name, req.role, req.transfer_group)
     except ValueError as exc:
@@ -42,8 +43,9 @@ def save_store(req: StoreRequest, authorization: Optional[str] = Header(default=
 
 
 @router.post("/api/master/skus")
-def save_sku(req: SkuRequest, authorization: Optional[str] = Header(default=None)) -> Dict[str, Any]:
-    require_bearer_if_present(authorization)
+def save_sku(req: SkuRequest, authorization: Optional[str] = Header(default=None),
+             cookie: Optional[str] = Header(default=None), token: Optional[str] = Query(default=None)) -> Dict[str, Any]:
+    require_bearer_if_present(authorization, cookie, token)
     try:
         return wb.upsert_sku(req.code, req.name, req.unit, req.category, req.transferable)
     except ValueError as exc:
@@ -51,9 +53,10 @@ def save_sku(req: SkuRequest, authorization: Optional[str] = Header(default=None
 
 
 @router.post("/api/plan")
-def create_plan(req: PlanRequest, authorization: Optional[str] = Header(default=None)) -> Dict[str, Any]:
+def create_plan(req: PlanRequest, authorization: Optional[str] = Header(default=None),
+                cookie: Optional[str] = Header(default=None), token: Optional[str] = Query(default=None)) -> Dict[str, Any]:
     """Run the five-agent calculation on a business snapshot and persist the task."""
-    require_bearer_if_present(authorization)
+    require_bearer_if_present(authorization, cookie, token)
     try:
         report = harness_run(req.snapshot, audit_path=None)
     except Exception as exc:  # noqa: BLE001 - structured rejection
@@ -85,8 +88,9 @@ def get_task(task_id: str) -> Dict[str, Any]:
 
 
 @router.post("/api/orders/confirm")
-def confirm_order(req: OrderDecisionRequest, authorization: Optional[str] = Header(default=None)) -> Dict[str, Any]:
-    require_bearer_if_present(authorization)
+def confirm_order(req: OrderDecisionRequest, authorization: Optional[str] = Header(default=None),
+                  cookie: Optional[str] = Header(default=None), token: Optional[str] = Query(default=None)) -> Dict[str, Any]:
+    require_bearer_if_present(authorization, cookie, token)
     try:
         orders = wb.decide_order(
             task_id=req.task_id, sku=req.sku, decision=req.decision,

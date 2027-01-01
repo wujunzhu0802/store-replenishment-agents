@@ -619,10 +619,23 @@ let orderFilter='all';
 let currentUser=null,authToken='',demoAccountList=[],demoDefaultPwd='123456',appInitialized=false;
 
 function toast(msg,err=false){const t=$('#toast');t.textContent=msg;t.className='toast show'+(err?' err':'');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),3400);}
-async function api(url,opt={}){
+async function api(url,opt={},allowRetry=true){
   opt.headers=Object.assign({},opt.headers);
   if(authToken)opt.headers.Authorization='Bearer '+authToken;
-  const r=await fetch(url,opt);
+  opt.credentials='same-origin';
+  const sep=url.includes('?')?'&':'?';
+  // 托管预览代理会覆盖 Authorization 头，因此同时通过 Cookie 与 query 令牌传递会话
+  const urlWithToken=authToken?(url+sep+'token='+encodeURIComponent(authToken)):url;
+  let r=await fetch(urlWithToken,opt);
+  if(r.status===401&&authToken&&allowRetry){
+    let info=null;
+    try{
+      const chk=await fetch('/api/auth/session-info'+sep+'token='+encodeURIComponent(authToken),{credentials:'same-origin'});
+      if(chk.ok)info=await chk.json();
+    }catch(e){}
+    if(info&&info.authenticated){r=await fetch(urlWithToken,opt);}
+    else{forceLogout('登录状态已失效，请重新登录');throw new Error('登录状态已失效，请重新登录');}
+  }
   if(r.status===401&&authToken){forceLogout('登录状态已失效，请重新登录');throw new Error('登录状态已失效，请重新登录');}
   let d;try{d=await r.json();}catch(e){throw new Error('服务响应异常 '+r.status);}
   if(!r.ok)throw new Error(d.detail||'请求失败 '+r.status);
@@ -675,7 +688,7 @@ async function doLogin(){
   if(!username||!password){showLoginErr('请输入账号和密码');return;}
   const btn=$('#btnLogin');btn.disabled=true;btn.textContent='登录中…';
   try{
-    const r=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},
+    const r=await fetch('/api/auth/login',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({username,password})});
     let d={};try{d=await r.json();}catch(e){}
     if(!r.ok)throw new Error(d.detail||'登录失败，请稍后重试');
@@ -686,20 +699,23 @@ async function doLogin(){
   finally{btn.disabled=false;btn.textContent='登 录';}
 }
 async function doLogout(){
-  try{if(authToken)await fetch('/api/auth/logout',{method:'POST',headers:{Authorization:'Bearer '+authToken}});}catch(e){}
+  try{await fetch('/api/auth/logout',{method:'POST',credentials:'same-origin',headers:authToken?{Authorization:'Bearer '+authToken}:{}});}catch(e){}
   authToken='';currentUser=null;appInitialized=false;clearAuthStorage();
   $('#loginPass').value='';$('#loginErr').style.display='none';
   showLogin();toast('已安全退出登录');
 }
 async function restoreAuth(){
   let raw='';try{raw=localStorage.getItem('workbench_auth')||sessionStorage.getItem('workbench_auth')||'';}catch(e){}
-  if(!raw){showLogin();return;}
+  let saved={token:''};
+  try{saved=raw?JSON.parse(raw):{token:''};}catch(e){saved={token:''};}
+  const token=saved.token||'';
   try{
-    const saved=JSON.parse(raw);
-    const d=await fetch('/api/auth/me',{headers:{Authorization:'Bearer '+saved.token}});
+    const q=token?('?token='+encodeURIComponent(token)):'';
+    const d=await fetch('/api/auth/me'+q,{credentials:'same-origin',
+      headers:token?{Authorization:'Bearer '+token}:{}});
     if(!d.ok)throw new Error('expired');
     const res=await d.json();
-    authToken=saved.token;currentUser=res.user;
+    authToken=token;currentUser=res.user;
     $('#loginRemember').checked=!!localStorage.getItem('workbench_auth');
     await enterApp();
   }catch(e){forceLogout();}
