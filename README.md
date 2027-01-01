@@ -80,11 +80,13 @@ python main.py --snapshot data/sample_snapshot.json
 
 新增可观测接口：`/api/version`、`/api/registry`、`/api/metrics`、`/api/workflow`、`/api/workflow/{task_id}`、`/api/analysis/inventory-policy`。环境变量配置见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)，开源项目借鉴与许可证说明见 [docs/OPEN_SOURCE_REFERENCES.md](docs/OPEN_SOURCE_REFERENCES.md)。
 
+线上演示已同步至 v2.0：`https://store-replenishment-mvp.app.workbuddy.host/?sharecode=IC3WVLXQ6J`（部署启动命令固定 `--port 8000`，沙盒不展开 `$PORT`；`/api/version` 返回 `2.0.0`）。
+
 ## 仓库状态与提交归属（按实说明）
 
 主线功能按成员负责顺序分 5 次提交落地，但**这 5 次提交均由组长账号 `wujunzhu0802` 统一推送，其他成员暂无本人账号提交记录**；成员姓名与负责模块对应关系见 [docs/COMMIT_OWNERS.md](docs/COMMIT_OWNERS.md)。考核前请各成员以本人账号提交自己模块的测试或文档改进，并准备现场讲解、修改所负责 Agent。
 
-- [x] 组长（吴君竹，9f71e44）：编排底座 3 个 Skill + A1 销售速度测算 Agent 与 Skill + 工作台；迭代 81a8a42（契约与汇合守卫）、bbe14c0（A1 输入校验与审计并发安全）、ab18555（执行追踪与重复 SKU 守卫）
+- [x] 组长（吴君竹，9f71e44）：编排底座 3 个 Skill + A1 销售速度测算 Agent 与 Skill + 工作台；迭代 81a8a42（契约与汇合守卫）、bbe14c0（A1 输入校验与审计并发安全）、ab18555（执行追踪与重复 SKU 守卫）、6a13d75（v2.0 分层框架重构与开源借鉴）
 - [x] A2 本店库存核查 Agent 与 Skill（3c982b6，季茹意负责，组长代提交）
 - [x] A3 在途货追踪 Agent 与 Skill（78d55e6，王星童负责，组长代提交）
 - [x] A4 邻店可调匹配 Agent 与 Skill（52a03cb，雷施佳负责，组长代提交）
